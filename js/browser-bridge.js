@@ -55,8 +55,8 @@
       const me=settings.profiles.find(p=>p.id===`steam-${steamAccount.steamid}`);
       settings.profileId=me.id;settings.profileName=me.name;settings.avatarImage=me.image;settings.avatar=0;
     }
-    settings.launchAtStartup=!!autostart.on;
-    pollDownloads();
+    settings.launchAtStartup=!!autostart.on;settings.startInsteadOfSteam=!!autostart.replaceSteam;
+    pollDownloads();pollRunning();
     info.steam=!!steamAccount;info.autostart=!!autostart.available;
   });
   // Installs and updates: Steam does them; the server reads how far along they are.
@@ -77,6 +77,20 @@
     }catch{}
     dlTimer=setTimeout(pollDownloads,dlState.items.length?1500:5000);
   }
+  // The game Steam has running (its RunningAppID), every 2 s: "playing" in SS5,
+  // and SS5 back in front when the game closes.
+  let runningApp=0,runningSince=0;
+  async function pollRunning(){
+    try{
+      const {appid}=await fetch('/api/steam/running').then(r=>r.json());
+      if(appid!==runningApp){
+        const was=runningApp;runningApp=appid;
+        if(appid){runningSince=Date.now();emit('game:running',[{id:`steam-${appid}`,since:runningSince}]);emit('game:started',{id:`steam-${appid}`});}
+        else{emit('game:running',[]);if(was){emit('game:exited',{id:`steam-${was}`});fetch('/api/window/show',{method:'POST'}).catch(()=>{});}}
+      }
+    }catch{}
+    setTimeout(pollRunning,2000);
+  }
   const api={
     on(name,cb){if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(cb);return()=>listeners.get(name).delete(cb);},
     pathForFile(){return null;},
@@ -84,9 +98,13 @@
     async getInfo(){return {...info};},
     async setSettings(patch){await ready;let refused=false;for(const [key,value] of Object.entries(patch||{})){
       if(nativeKeys.has(key)){if(JSON.stringify(value)!==JSON.stringify(defaults[key]))refused=true;continue;}
+      if(key==='startInsteadOfSteam'){
+        try{autostart=await fetch('/api/system/autostart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:!!settings.launchAtStartup,replaceSteam:!!value})}).then(r=>r.json());}catch{}
+        settings.startInsteadOfSteam=!!autostart.replaceSteam;continue;
+      }
       if(key==='launchAtStartup'){
         try{autostart=await fetch('/api/system/autostart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:!!value})}).then(r=>r.json());}catch{}
-        settings.launchAtStartup=!!autostart.on;if(!autostart.available&&value)notify('Start with Windows needs SS5.exe or start.bat.');continue;
+        settings.launchAtStartup=!!autostart.on;settings.startInsteadOfSteam=!!autostart.replaceSteam;if(!autostart.available&&value)notify('Start with Windows needs SS5.exe or start.bat.');continue;
       }
       if(key==='profileId'&&typeof value==='string'&&/^steam-\d{17}$/.test(value)&&value!==`steam-${steamAccount?.steamid}`){
         // Another Steam account: the server switches to it, then its games come in.
@@ -110,7 +128,7 @@
     async updateGame(id,patch){await ready;const g=games.find(g=>g.id===id);if(!g)return null;const clean=localGamePatch(patch);if(!Object.keys(clean).length)return unavailable('native game settings');Object.assign(g,clean);savedGames[id]={...savedGames[id],...clean};persist();emit('library:changed',games);return structuredClone(g);},
     async removeGame(id){await ready;savedGames[id]={...savedGames[id],removed:true};games=games.filter(g=>g.id!==id);persist();emit('library:changed',games);return true;},
     async customArt(id,kind,image){if(!artKinds.includes(kind)||!imageData(image))throw new Error('Choose a PNG, JPEG or WebP image smaller than 2 MB.');await ready;const g=games.find(g=>g.id===id);if(!g)return null;return api.updateGame(id,{browserArt:{...g.browserArt,[kind]:image}});},
-    async gamesRunning(){return window.browserGameSession?.running()||[];},
+    async gamesRunning(){return runningApp?[{id:`steam-${runningApp}`,since:runningSince}]:(window.browserGameSession?.running()||[]);},
     async launch(id){const appid=steamAppId(id);if(appid){await steamPost(`/api/steam/launch/${appid}`);
       // Steam takes it from here: the Starting… screen ends when the game (or Steam) takes the focus, or after a few seconds.
       const started=()=>{window.removeEventListener('blur',started);clearTimeout(timer);emit('game:started',{id});};
@@ -118,8 +136,8 @@
       const g=games.find(x=>x.id===id);if(g){g.lastPlayed=Date.now();emit('library:changed',games);}
       return true;}
       if(!browserGames.has(id))return unavailable('launch');const host=await import('./browser-games.js');return host.launchBrowserGame(id,emit);},
-    async continueGame(id){if(!browserGames.has(id))return unavailable('continueGame');const host=await import('./browser-games.js');return host.resumeBrowserGame(id);},
-    async closeGame(id){if(!browserGames.has(id))return unavailable('closeGame');const host=await import('./browser-games.js');return host.closeBrowserGame(id);},
+    async continueGame(id){if(steamAppId(id)){await fetch('/api/window/minimize',{method:'POST'}).catch(()=>{});return true;}if(!browserGames.has(id))return unavailable('continueGame');const host=await import('./browser-games.js');return host.resumeBrowserGame(id);},
+    async closeGame(id){if(steamAppId(id)){notify('Close the game from its own menu. SS5 comes back when it closes.','closeGame');return false;}if(!browserGames.has(id))return unavailable('closeGame');const host=await import('./browser-games.js');return host.closeBrowserGame(id);},
     async gameFrame(id){if(browserGames.has(id))return null;return unavailable('gameFrame');},
     async media(){return {active:false,sessions:[],available:false};},async mediaPlaying(){return false;},
     async getVolume(){return {volume:null,muted:false,available:false};},async audioOutputs(){return [];},async audioInputs(){return [];},
@@ -134,7 +152,14 @@
     async downloadsOpenSteam(){location.href='steam://open/downloads';return true;},
     async steamAccounts(){await ready;return structuredClone(steamAccounts);},
     async steamRemoveAccount(sid){const r=await steamPost(`/api/steam/remove/${sid}`);steamAccounts=steamAccounts.filter(a=>a.steamid!==sid);return r;},
-    async scan(){games=(await steamLibrary()).map(item=>({...item,...localGamePatch(savedGames[item.id])})).filter(item=>!item.removed);emit('library:changed',games);return games.length;},
+    async scan(){
+      // Asked for by the user (Refresh Library, Scan for Games): say so, and say when it's done.
+      emit('notify',{title:'Refreshing Library',body:'Reading your games from Steam…',icon:'refresh',kind:'library'});
+      const before=games.length;
+      games=(await steamLibrary()).map(item=>({...item,...localGamePatch(savedGames[item.id])})).filter(item=>!item.removed);emit('library:changed',games);
+      const diff=games.length-before;
+      emit('notify',{title:'Library Updated',body:`${games.length} games${diff>0?` · ${diff} new`:''}`,icon:'check',kind:'library'});
+      return games.length;},
     async refreshAll(){return api.scan();},async storageInfo(){return {drives:[],games:[],available:false};},
     async soundPacks(){return [];},async browseSoundPacks(){return {items:[],total:0,available:false};},async achievements(){return null;},
     async discordState(){return {status:'disconnected',configured:false,available:false,user:null,conversations:[],error:'Desktop Discord integration is unavailable in the browser.'};},

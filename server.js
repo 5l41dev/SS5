@@ -99,17 +99,73 @@ const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 function reg(args) {
   return new Promise((resolve) => execFile('reg', args, { windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
 }
+const runValue = async (name) => {
+  const out = await reg(['query', RUN_KEY, '/v', name]);
+  const m = out && new RegExp(`${name}\\s+REG_SZ\\s+(.+)`).exec(out);
+  return m ? m[1].trim() : null;
+};
 async function getAutostart() {
-  if (process.platform !== 'win32') return { available: false, on: false };
-  const out = await reg(['query', RUN_KEY, '/v', 'SS5']);
-  return { available: !!AUTOSTART_COMMAND, on: !!out && /SS5\s+REG_SZ/.test(out) };
+  if (process.platform !== 'win32') return { available: false, on: false, replaceSteam: false };
+  const config = await readJson(configFile(), {});
+  const on = (await runValue('SS5')) !== null;
+  return { available: !!AUTOSTART_COMMAND, on, replaceSteam: on && !!config.replaceSteam };
 }
-async function setAutostart(on) {
+/** Start with Windows; with replaceSteam, Steam's own start-up entry is set aside
+ *  (kept in config.json to put back) and SS5 starts Steam quietly itself. */
+async function setAutostart(on, replaceSteam) {
   if (process.platform !== 'win32' || !AUTOSTART_COMMAND) return getAutostart();
+  const config = await readJson(configFile(), {});
   if (on) await reg(['add', RUN_KEY, '/v', 'SS5', '/t', 'REG_SZ', '/d', AUTOSTART_COMMAND, '/f']);
   else await reg(['delete', RUN_KEY, '/v', 'SS5', '/f']);
+  const replace = !!on && (replaceSteam === undefined ? !!config.replaceSteam : !!replaceSteam);
+  if (replace) {
+    const steam = await runValue('Steam');
+    if (steam) {
+      config.steamRunBackup = steam;
+      await reg(['delete', RUN_KEY, '/v', 'Steam', '/f']);
+    }
+  } else if (config.steamRunBackup) {
+    await reg(['add', RUN_KEY, '/v', 'Steam', '/t', 'REG_SZ', '/d', config.steamRunBackup, '/f']);
+    delete config.steamRunBackup;
+  }
+  config.replaceSteam = replace;
+  await writeJson(configFile(), config);
   return getAutostart();
 }
+/** At start: an SS5 entry left from an old copy (moved or rebuilt) points here again. */
+async function repairAutostart() {
+  if (process.platform !== 'win32' || !AUTOSTART_COMMAND) return;
+  const cur = await runValue('SS5');
+  if (cur !== null && cur !== AUTOSTART_COMMAND) await reg(['add', RUN_KEY, '/v', 'SS5', '/t', 'REG_SZ', '/d', AUTOSTART_COMMAND, '/f']);
+}
+
+/* ---------- Steam itself: quietly in the background, games without its window ---------- */
+
+const steamExe = async () => {
+  const root = await steamPath();
+  return root && process.platform === 'win32' ? path.join(root, 'steam.exe') : null;
+};
+const steamRunning = () =>
+  new Promise((resolve) => execFile('tasklist', ['/FI', 'IMAGENAME eq steam.exe', '/NH'], { windowsHide: true }, (e, out) => resolve(!e && /steam\.exe/i.test(String(out)))));
+/** Start Steam with no window (for "Start SS5 instead of Steam"). */
+async function startSteamQuietly() {
+  const exe = await steamExe();
+  if (exe && !(await steamRunning())) spawn(exe, ['-silent'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+}
+/** Start a game through Steam without bringing up Steam's window. */
+async function launchGame(appid) {
+  const exe = await steamExe();
+  if (!exe) return launchSteamUrl(`steam://rungameid/${appid}`);
+  spawn(exe, ['-silent', '-applaunch', String(appid)], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+}
+/** The game Steam says is running now (0 when none). */
+async function runningAppId() {
+  if (process.platform !== 'win32') return 0;
+  const out = await reg(['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'RunningAppID']);
+  const m = out && /RunningAppID\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(out);
+  return m ? parseInt(m[1], 16) : 0;
+}
+let WINDOW = null; // set by electron-main: { hide, show, minimize }
 const configFile = () => path.join(DATA_DIR, 'config.json');
 const metaFile = () => path.join(DATA_DIR, 'steam-meta.json');
 
@@ -598,10 +654,19 @@ async function api(req, res, url) {
 
   if (p === '/api/system/autostart') {
     if (req.method === 'POST') {
-      const { on } = await readBody(req);
-      return send(res, 200, await setAutostart(!!on));
+      const { on, replaceSteam } = await readBody(req);
+      return send(res, 200, await setAutostart(!!on, replaceSteam));
     }
     return send(res, 200, await getAutostart());
+  }
+
+  if (p === '/api/steam/running') return send(res, 200, { appid: await runningAppId() });
+
+  // The SS5 window (only in the app): out of the way for a game, back for the home screen.
+  m0 = /^\/api\/window\/(hide|show|minimize)$/.exec(p);
+  if (m0 && req.method === 'POST') {
+    if (WINDOW && WINDOW[m0[1]]) WINDOW[m0[1]]();
+    return send(res, 200, { ok: !!WINDOW });
   }
 
   if (p === '/api/steam/key' && req.method === 'POST') {
@@ -628,7 +693,11 @@ async function api(req, res, url) {
   m = /^\/api\/steam\/(launch|install)\/(\d{1,10})$/.exec(p);
   if (m && req.method === 'POST') {
     if (m[1] === 'install') pendingInstalls.set(Number(m[2]), Date.now());
-    launchSteamUrl(m[1] === 'launch' ? `steam://rungameid/${m[2]}` : `steam://install/${m[2]}`);
+    if (m[1] === 'launch') {
+      await launchGame(m[2]);
+      // The game comes to the front; SS5 steps aside (back with the PS shortcut).
+      if (WINDOW && WINDOW.minimize) setTimeout(() => WINDOW.minimize(), 1500);
+    } else launchSteamUrl(`steam://install/${m[2]}`);
     return send(res, 200, { ok: true });
   }
 
@@ -656,10 +725,13 @@ async function staticFile(req, res, url) {
   }
 }
 
-function start({ port = 5577, dataDir = null, host = '127.0.0.1', autostartCommand } = {}) {
+function start({ port = 5577, dataDir = null, host = '127.0.0.1', autostartCommand, windowControl = null } = {}) {
   if (dataDir) DATA_DIR = dataDir;
+  WINDOW = windowControl;
   // node server.js: Windows runs start.bat (the server and the browser).
   AUTOSTART_COMMAND = autostartCommand !== undefined ? autostartCommand : `"${path.join(ROOT, 'start.bat')}"`;
+  repairAutostart().catch(() => {});
+  readJson(configFile(), {}).then((c) => c.replaceSteam && startSteamQuietly()).catch(() => {});
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     try {

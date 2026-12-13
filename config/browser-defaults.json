@@ -36,6 +36,7 @@
   "autoUpdateCheck": false,
   "steamAchievements": false,
   "launchAtStartup": false,
+  "startInsteadOfSteam": false,
   "coldBoot": true,
   "onLaunch": "minimize",
   "overlay": false,

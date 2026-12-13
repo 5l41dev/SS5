@@ -1,7 +1,7 @@
 // Desktop app: the same local server (server.js) inside Electron, full screen.
 // Data (Steam account, API key, art cache) goes to the app's own user-data folder.
 'use strict';
-const { app, BrowserWindow, shell, Menu } = require('electron');
+const { app, BrowserWindow, shell, Menu, globalShortcut } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { start } = require('./server');
@@ -21,11 +21,40 @@ app.on('second-instance', () => {
 // What Windows runs at sign-in when "Start with Windows" is on.
 const autostartCommand = app.isPackaged ? `"${process.execPath}"` : `"${process.execPath}" "${app.getAppPath()}"`;
 
+// The server's hold on this window: out of the way while a game plays, back after.
+const windowControl = {
+  minimize: () => win && !win.isDestroyed() && win.minimize(),
+  hide: () => win && !win.isDestroyed() && win.minimize(),
+  show: () => bringBack(false),
+};
+/** SS5 to the front again (from a game); with the Control Center open, as the PS button does. */
+function bringBack(controlCenter) {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.setAlwaysOnTop(true);
+  win.focus();
+  win.setAlwaysOnTop(false);
+  if (controlCenter) {
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Home' });
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Home' });
+  }
+}
+// The PS button on the keyboard, anywhere (in a game too): Ctrl+Alt+Home.
+// In SS5 it goes back to the game; elsewhere it brings SS5 up with the Control Center.
+function registerPsShortcut() {
+  globalShortcut.register('Control+Alt+Home', () => {
+    if (win && win.isFocused() && !win.isMinimized()) win.minimize();
+    else bringBack(true);
+  });
+}
+app.on('will-quit', () => globalShortcut.unregisterAll());
+
 async function listen() {
   // A fixed port keeps the page's origin (and so its saved settings) the same each run.
   for (const port of PORTS) {
     try {
-      await start({ port, dataDir: app.getPath('userData'), autostartCommand });
+      await start({ port, dataDir: app.getPath('userData'), autostartCommand, windowControl });
       return port;
     } catch (e) {
       if (e.code !== 'EADDRINUSE') throw e;
@@ -84,6 +113,7 @@ async function createWindow() {
       e.preventDefault();
     }
   });
+  registerPsShortcut();
   await win.loadURL(`${origin}/`);
 }
 

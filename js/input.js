@@ -129,8 +129,25 @@ export function getPromptStyle(pref = 'auto') {
   return 'keyboard';
 }
 
+// Windows tooltips (title="…") are a PC thing: with a controller or the keyboard
+// they are kept aside (data-tip) and come back when the mouse is used.
+function pcTooltips(on) {
+  const from = on ? 'data-tip' : 'title';
+  const to = on ? 'title' : 'data-tip';
+  for (const el of document.querySelectorAll(`[${from}]`)) {
+    el.setAttribute(to, el.getAttribute(from));
+    el.removeAttribute(from);
+  }
+}
+let tipCheck = 0;
+new MutationObserver(() => {
+  if (device === 'mouse' || tipCheck) return;
+  tipCheck = (window.requestIdleCallback || setTimeout)(() => ((tipCheck = 0), device !== 'mouse' && pcTooltips(false)), { timeout: 500 });
+}).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
+
 function setDevice(d, kind) {
   const changed = d !== device || (kind && kind !== padKind);
+  if (d !== device) pcTooltips(d === 'mouse');
   device = d;
   if (kind) padKind = kind;
   document.body.dataset.input = d;
