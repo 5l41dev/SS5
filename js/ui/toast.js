@@ -156,7 +156,7 @@ export function toast({
   // pop-up that can be opened, else the one for something to read. A
   // trophy (a Steam achievement) has its own, the platinum's for the one
   // that completes the game.
-  if (sound) error ? sfx.toastError() : kind === 'trophy' ? sfx.trophy(complete) : ps ? sfx.toastAction() : sfx.notify();
+  if (sound && state.settings.notifSounds !== false) error ? sfx.toastError() : kind === 'trophy' ? sfx.trophy(complete) : ps ? sfx.toastAction() : sfx.notify();
   // The glow round the PS button mark comes 0.3 s in (as on the PS5).
   if (ps) setTimeout(() => card.classList.add('ring'), 300);
   setTimeout(() => unmount(slot), duration);
@@ -176,7 +176,7 @@ export function toast({
  */
 export function padStatus() {
   const s = state.settings;
-  if (s.notifPopups === false || !s.setupDone) return;
+  if (s.notifPopups === false || s.doNotDisturb || !s.setupDone) return;
   const pads = state.dualsense.filter((d) => (typeof d.battery === 'number' || d.power === 'full') && ps5Icon(batteryIcon(d)));
   if (!pads.length) return;
   const view = document.querySelector('.home-view');
@@ -217,6 +217,13 @@ export function releaseProgress() {
 }
 
 function renderProgress(p) {
+  if (state.settings.doNotDisturb) {
+    if (progressSlot) {
+      progressSlot.remove();
+      progressSlot = null;
+    }
+    return;
+  }
   if (progressHeld) return;
   if (!p || !p.active) {
     if (progressSlot) {
@@ -258,7 +265,7 @@ function renderProgress(p) {
  */
 export function popupFor(n) {
   const s = state.settings;
-  if (s.notifPopups === false) return null;
+  if (s.notifPopups === false || s.doNotDisturb) return null;
   const rule = s[`notif_${n.kind || 'system'}`] || 'always';
   const inGame = state.running.size > 0;
   if (rule === 'never' || (rule === 'notInGame' && inGame)) return null;
@@ -291,6 +298,12 @@ on('toast', (n) => {
   toast(p);
 });
 on('scan', (p) => renderProgress(p));
+on('settings', (key) => {
+  if (key === 'doNotDisturb' && state.settings.doNotDisturb) {
+    box.querySelectorAll('.toast-slot:not(.progress)').forEach(unmount);
+  }
+  if (key === 'doNotDisturb' || key === null) renderProgress(state.scan);
+});
 
 export function initToasts() {
   if (state.scan.active) renderProgress(state.scan);

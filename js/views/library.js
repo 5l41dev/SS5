@@ -20,6 +20,7 @@ const SORTS = [
   { value: 'added', label: 'Recently Added' },
   { value: 'name', label: 'Name (A–Z)' },
   { value: 'playtime', label: 'Play Time' },
+  { value: 'favorites', label: 'Favorites First' },
 ];
 const SOURCES = [
   { value: 'all', label: 'All Sources' },
@@ -49,10 +50,10 @@ export class LibraryView {
     this.router = router;
     this.name = 'library';
     this.usesHero = false;
-    this.tab = 'game';
+    this.tab = TABS.some((tab) => tab.key === state.settings.libraryTab) ? state.settings.libraryTab : 'game';
     this.sort = SORTS.some((s) => s.value === state.settings.librarySort) ? state.settings.librarySort : 'recent';
-    this.source = 'all';
-    this.installFilter = 'all';
+    this.source = SOURCES.some((s) => s.value === state.settings.librarySource) ? state.settings.librarySource : 'all';
+    this.installFilter = INSTALL_FILTERS.some((f) => f.value === state.settings.libraryInstallFilter) ? state.settings.libraryInstallFilter : 'all';
     this.zone = 'grid';
     this.games = [];
     this.build();
@@ -143,6 +144,9 @@ export class LibraryView {
         if (this.source === 'switch2') return src === 'SWITCH 2';
         return src === 'PC';
       });
+    }
+    if (this.sort === 'favorites') {
+      return sortGames(list, 'recent').sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite));
     }
     return sortGames(list, this.sort);
   }
@@ -290,6 +294,11 @@ export class LibraryView {
     if (sound) sfx[sound]();
     this.gridNav = null;
     this.render();
+    void setSetting('libraryTab', key);
+  }
+
+  surpriseGames() {
+    return this.games.filter((game) => !game.hidden && game.category !== 'media' && isInstalled(game));
   }
 
   /**
@@ -393,6 +402,7 @@ export class LibraryView {
             if (choice && choice.value !== this.source) {
               this.source = choice.value;
               this.render();
+              await setSetting('librarySource', this.source);
             }
           },
         },
@@ -405,7 +415,20 @@ export class LibraryView {
             if (choice && choice.value !== this.installFilter) {
               this.installFilter = choice.value;
               this.render();
+              await setSetting('libraryInstallFilter', this.installFilter);
             }
+          },
+        },
+        {
+          type: 'button',
+          label: 'Surprise Me',
+          disabled: () => !this.surpriseGames().length,
+          run: (_, close) => {
+            const choices = this.surpriseGames();
+            if (!choices.length) return;
+            const game = choices[Math.floor(Math.random() * choices.length)];
+            close();
+            this.openGame(game);
           },
         },
         {
@@ -416,6 +439,8 @@ export class LibraryView {
             this.source = 'all';
             this.installFilter = 'all';
             this.render();
+            void setSetting('librarySource', this.source);
+            void setSetting('libraryInstallFilter', this.installFilter);
           },
         },
         { type: 'divider' },
@@ -600,7 +625,10 @@ export class LibraryView {
     else if (dir !== 'back' && dir !== 'same') this.entryFrom = null;
     this.active = true;
     const keep = dir === 'back' || !!params.keep;
-    if (params.tab && params.tab !== this.tab) this.tab = params.tab;
+    if (params.tab && TABS.some((tab) => tab.key === params.tab) && params.tab !== this.tab) {
+      this.tab = params.tab;
+      void setSetting('libraryTab', this.tab);
+    }
     if (params.sort) this.sort = params.sort;
     if (!keep || params.tab) {
       this.tabNav.set(TABS.findIndex((tab) => tab.key === this.tab), { silent: true });

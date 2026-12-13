@@ -116,6 +116,7 @@ html.font-sst .lib-tab-name.sel {
 
 .lib-filter {
   position: absolute;
+  z-index: 1;
   top: 33.6rem;
   left: 5.3rem;
   width: 7.4rem;

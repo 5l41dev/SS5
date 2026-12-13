@@ -69,7 +69,7 @@ export function guideCategory(router) {
         label: 'Game Library and Play',
         items: () => [
           head('Find and launch games'),
-          note('Game Library shows the titles SS5 has detected for the current user. Use the tabs, sort and filters to find a game. The Home screen also shows a shorter row of games.'),
+          note('Game Library shows the titles SS5 has detected for the current user. Use the tabs, sort and filters to find a game. Your selected tab and filters are remembered. Surprise Me opens a random installed game from the current view; Favorites First keeps starred games at the top.'),
           step(1, 'Select a tile to open its game page and review the available actions.'),
           step(2, 'Choose Play for a game that is ready to launch. Steam games are handed to the Steam client.'),
           step(3, 'For a Steam game that is not installed, choose Install. Steam manages the download and installation.'),
@@ -99,7 +99,7 @@ export function guideCategory(router) {
         label: 'Control Center',
         items: () => [
           head('Quick controls while you play'),
-          note('Press PS / Guide, Home or F1 to open Control Center. Its cards provide quick access to the current game, Game Library, notifications, search, sound, screen options, settings and power.'),
+          note('Press PS / Guide, Home or F1 to open Control Center. Its cards provide quick access to the current game, Game Library, notifications, search, sound, screen options, settings and power. Open Notifications to toggle Do Not Disturb; pop-ups and controller alerts are silenced while the history remains available.'),
           step(1, 'Move between cards with the controller or keyboard.'),
           step(2, 'Open a card to view its controls. Sound includes menu sound settings and available system audio controls.'),
           step(3, 'Choose Settings to open the full settings screen, or Power to return to the welcome screen or exit.'),

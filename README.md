@@ -29,16 +29,18 @@ To start the Electron app from source after installing dependencies, run `npm st
 ## What’s in SS5
 
 - Home screen with Games and Media tabs, a configurable game row, Explore cards, search and Steam Store access.
-- Game Library with sorting, filtering, game pages and an Add Games menu for folders or game files.
+- Game Library with sorting, filtering, game pages, a random installed-game picker and an Add Games menu for folders or game files. Its selected tab and filters are remembered.
 - Steam sign-in, multiple local profiles, library refresh and an optional Steam Web API key.
 - Store browsing, downloads and game launch actions connected to Steam when available.
-- Control Center with game, library, notification, search, sound, screen, settings and power controls.
+- Control Center with game, library, notification, search, sound, screen, settings and power controls. Notifications can be silenced with Do Not Disturb, and game-linked alerts can open their game page.
 - Create menu and Media Gallery for supported screenshots and video captures.
-- Settings for language, font, design, startup, Home, sound, screen size, controllers and storage.
+- Settings for language, font, design, startup, Home, sound, notifications, screen size, controllers and storage.
 - PS5 menu sounds: moving, selecting, going back and the start-up in two sets (`sounds/menu-ps5/`, `sounds/menu-ps5-v2/`, picked in Settings › Sound › Menu Sounds), and the PS5 notification sound for every pop-up (`sounds/ps5-notification.mp3`).
 - Optional integrations and sources that depend on the feature being enabled and its service or device being available.
 
 Open **Settings › User Guide** inside the launcher for setup steps, controls and current limitations. Keep that guide updated whenever a user-visible feature, workflow, shortcut or setting changes.
+
+See [41 launcher feature ideas](docs/feature-ideas.md) for what shipped in the latest polish update and possible directions for later updates.
 
 ## Screenshots
 

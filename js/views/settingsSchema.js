@@ -799,8 +799,10 @@ function notificationsCategory() {
       {
         label: 'Pop-Ups',
         items: () => [
+          onOff('doNotDisturb', 'Do Not Disturb', 'Silence pop-ups and controller alerts. Notifications stay in the Control Center history.'),
           onOff('notifPopups', 'Allow Pop-Up Notifications', 'Show notifications in pop-ups when they arrive.'),
           onOff('notifPreview', 'Show Preview', 'Show a preview of notification details in pop-ups.'),
+          onOff('notifSounds', 'Notification Sounds', 'Play a sound when a notification appears.'),
           {
             type: 'choice',
             key: 'notifDuration',
@@ -972,6 +974,7 @@ export function buildSchema(router) {
         },
       ],
     },
+    notificationsCategory(),
     {
       id: 'screen',
       label: 'Screen and Video',

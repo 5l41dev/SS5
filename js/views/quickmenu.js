@@ -2251,21 +2251,41 @@ export class QuickMenu {
         state.notifications.forEach((n) => (n.read = true));
         this.updateBadge();
       },
-      rows: list.length || dlRows.length
-        ? [
-            ...dlRows,
-            ...list.map((n) => ({ icon: n.icon || 'bell', label: n.title, sub: `${n.body ? `${t(n.body)} · ` : ''}${timeAgo(n.time)}`, run: () => {} })),
-            list.length ? {
-              icon: 'trash',
-              label: 'Clear All',
-              run: () => {
-                state.notifications = [];
-                this.updateBadge();
-                this.closePanel();
-              },
-            } : null,
-          ].filter(Boolean)
-        : [],
+      rows: [
+        {
+          type: 'toggle',
+          icon: () => (state.settings.doNotDisturb ? 'moon' : 'bell'),
+          label: 'Do Not Disturb',
+          desc: 'Silence pop-ups. Notifications are still saved here.',
+          value: () => !!state.settings.doNotDisturb,
+          toggle: () => setSetting('doNotDisturb', !state.settings.doNotDisturb),
+        },
+        !list.length && !dlRows.length ? { type: 'section', label: 'No notifications yet' } : null,
+        ...dlRows,
+        ...list.map((n) => {
+          const game = n.gameId && findGame(n.gameId);
+          return {
+            icon: n.icon || 'bell',
+            label: n.title,
+            sub: `${n.body ? `${t(n.body)} · ` : ''}${timeAgo(n.time)}`,
+            chevron: !!game,
+            run: () => {
+              if (!game) return;
+              this.close();
+              this.router.open('hub', { id: game.id });
+            },
+          };
+        }),
+        list.length ? {
+          icon: 'trash',
+          label: 'Clear All',
+          run: () => {
+            state.notifications = [];
+            this.updateBadge();
+            this.closePanel();
+          },
+        } : null,
+      ].filter(Boolean),
     };
   }
 
