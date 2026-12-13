@@ -947,6 +947,14 @@ export function buildSchema(router) {
           ],
         },
         {
+          label: 'Phone Companion',
+          items: () => [
+            onOff('phoneCompanion', 'Phone Companion', 'See your games, play time, trophies and PC on your phone, on the same Wi-Fi. Only for looking: nothing on the phone can start games or change this PC.'),
+            state.settings.phoneCompanion && state.settings.phoneUrl ? { type: 'info', label: 'Open on Your Phone', value: state.settings.phoneUrl } : null,
+            state.settings.phoneCompanion ? { type: 'note', label: 'Type this address in your phone’s browser. Keep it private: the code at the end is the key. The first time, Windows may ask to allow SS5 on private networks: allow it.' } : null,
+          ],
+        },
+        {
           label: 'Backup and Controller',
           items: () => [
             { type: 'action', icon: 'download', label: 'Back Up Settings', desc: 'Saves your settings, ratings and notes to Documents › SS5 Backup.json.', run: async () => { try { const r = await api.backupSettings(); pushNotification({ title: 'Settings backed up', body: r.file || '', icon: 'check' }); } catch { pushNotification({ title: 'Backup failed', body: 'The local server did not answer.', icon: 'info' }); } } },

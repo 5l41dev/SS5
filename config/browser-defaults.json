@@ -44,6 +44,7 @@
   "offTimerMinutes": 0,
   "textSize": 1,
   "accentColor": "blue",
+  "phoneCompanion": false,
   "readAloud": false,
   "steamStatus": "online",
   "breakReminderHours": 0,

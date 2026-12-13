@@ -109,7 +109,7 @@ async function getAutostart() {
   if (process.platform !== 'win32') return { available: false, on: false, replaceSteam: false };
   const config = await readJson(configFile(), {});
   const on = (await runValue('SS5')) !== null;
-  return { available: !!AUTOSTART_COMMAND, on, replaceSteam: on && !!config.replaceSteam, steamBackground: !!config.steamBackground, psButtonOnly: !!config.psButtonOnly };
+  return { available: !!AUTOSTART_COMMAND, on, replaceSteam: on && !!config.replaceSteam, steamBackground: !!config.steamBackground, psButtonOnly: !!config.psButtonOnly, phoneCompanion: !!config.phoneCompanion, phoneUrl: phoneServer ? phoneUrl(config) : '' };
 }
 /** Start with Windows; with replaceSteam, Steam's own start-up entry is set aside
  *  (kept in config.json to put back) and SS5 starts Steam quietly itself. */
@@ -425,6 +425,69 @@ function imageType(buf) {
 /* ---------------------------------------------------------------- */
 /* Library                                                           */
 /* ---------------------------------------------------------------- */
+
+/* ---------- Phone companion: a read-only page for phones on the same Wi-Fi ----------
+ * Its own server on port 5590, apart from SS5's (which only this PC can reach
+ * and which can turn off the PC). It answers only GETs for the phone page and
+ * its data, and only with the secret code in the address. Nothing it serves
+ * can change anything on this PC. */
+
+const PHONE_PORT = 5590;
+let phoneServer = null;
+// The home network's address: 192.168.x first, then 10.x and 172.16–31.x
+// (VPN adapters such as Radmin or Hamachi use other ranges).
+const lanIp = () => {
+  const all = [];
+  for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) all.push(a.address);
+  const rank = (ip) => (/^192\.168\./.test(ip) ? 0 : /^10\./.test(ip) ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : 9);
+  all.sort((x, y) => rank(x) - rank(y));
+  return all[0] || '127.0.0.1';
+};
+const phoneUrl = (config) => `http://${lanIp()}:${PHONE_PORT}/?k=${config.phoneToken}`;
+async function phoneData() {
+  const account = await activeAccount();
+  const lib = await library().catch(() => ({ games: [] }));
+  const running = await runningAppId();
+  const games = lib.games.map((g) => ({ appid: g.steamAppId, name: g.name, installed: g.installed, minutes: g.steamPlaytime || 0, lastPlayed: (g.steamLastPlayed || 0) * 1000, size: g.sizeOnDisk || 0 }));
+  return {
+    user: account ? { name: account.name, avatar: account.avatar || null } : null,
+    playing: running ? games.find((g) => g.appid === String(running)) || { appid: String(running), name: 'A game' } : null,
+    games,
+    totals: { games: games.length, installed: games.filter((g) => g.installed).length, minutes: games.reduce((n, g) => n + g.minutes, 0) },
+    storage: await storageInfo().catch(() => null),
+    pc: (() => { const u = usage(); return { cpuUsage: u.cpu, ramUsed: u.ramUsed, ramTotal: u.ramTotal }; })(),
+    specs: await pcSpecs(),
+    at: Date.now(),
+  };
+}
+async function startPhone() {
+  if (phoneServer) return;
+  usage(); // the first CPU sample, so the phone's first read has a number
+  const config = await readJson(configFile(), {});
+  if (!config.phoneToken) {
+    config.phoneToken = require('crypto').randomBytes(12).toString('hex');
+    await writeJson(configFile(), config);
+  }
+  const token = config.phoneToken;
+  phoneServer = http.createServer(async (req, res) => {
+    try {
+      const u = new URL(req.url, 'http://phone');
+      const ok = req.method === 'GET' && u.searchParams.get('k') === token;
+      if (!ok) { res.writeHead(403, { 'Content-Type': 'text/plain' }); return res.end('SS5: open the address shown in Settings › System › Phone Companion.'); }
+      const json = (v) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(v)); };
+      if (u.pathname === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(await fsp.readFile(path.join(ROOT, 'phone', 'index.html')));
+      }
+      if (u.pathname === '/data') return json(await phoneData());
+      const m = /^\/achievements\/(\d+)$/.exec(u.pathname);
+      if (m) return json(await achievements(m[1], 'english'));
+      res.writeHead(404); res.end();
+    } catch { if (!res.headersSent) res.writeHead(500); res.end(); }
+  });
+  await new Promise((resolve) => { phoneServer.once('error', () => { phoneServer = null; resolve(); }); phoneServer.listen(PHONE_PORT, '0.0.0.0', resolve); });
+}
+function stopPhone() { if (phoneServer) { phoneServer.close(); phoneServer = null; } }
 
 /* ---------- This PC: drives, usage and specs ---------- */
 
@@ -878,6 +941,17 @@ async function api(req, res, url) {
   }
   if (p === '/api/steam/friends') return send(res, 200, await friends());
   if (p === '/api/system/storage') return send(res, 200, await storageInfo());
+  if (p === '/api/system/phone') {
+    const config = await readJson(configFile(), {});
+    if (req.method === 'POST') {
+      const { on } = await readBody(req);
+      config.phoneCompanion = !!on;
+      await writeJson(configFile(), config);
+      if (on) await startPhone(); else stopPhone();
+    }
+    const c = await readJson(configFile(), {});
+    return send(res, 200, { on: !!phoneServer, url: phoneServer ? phoneUrl(c) : '' });
+  }
   if (p === '/api/system/usage') return send(res, 200, usage());
   m0 = /^\/api\/steam\/store\/(\d+)$/.exec(p);
   if (m0) {
@@ -1005,6 +1079,7 @@ function start({ port = 5577, dataDir = null, host = '127.0.0.1', autostartComma
   AUTOSTART_COMMAND = autostartCommand !== undefined ? autostartCommand : `"${path.join(ROOT, 'start.bat')}"`;
   repairAutostart().catch(() => {});
   applyTweaks().catch(() => {});
+  readJson(configFile(), {}).then((c) => c.phoneCompanion && startPhone()).catch(() => {});
   readJson(configFile(), {}).then((c) => c.replaceSteam && startSteamQuietly()).catch(() => {});
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');

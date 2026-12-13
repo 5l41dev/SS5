@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050a18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SS5 Companion</title>
+<style>
+  :root { --bg: #050a18; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.1); --dim: rgba(255,255,255,.6); --blue: #2f7cf6; --gold: #e8c15a; --silver: #c0c4cc; --bronze: #c98a5a; --plat: #c9d6e8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: #fff; font-family: "SST", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body { min-height: 100vh; padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)); background: radial-gradient(120% 60% at 50% -10%, #17305e 0%, #0a1633 45%, var(--bg) 80%) fixed; }
+  header { display: flex; align-items: center; gap: .8rem; padding: calc(1rem + env(safe-area-inset-top)) 1.2rem .6rem; }
+  header img, header .av { width: 2.4rem; height: 2.4rem; border-radius: 50%; object-fit: cover; background: #2a3550; }
+  header .who { flex: 1; } header b { display: block; font-weight: 500; } header small { color: var(--dim); }
+  header .clock { font-size: 1.05rem; font-weight: 300; }
+  h2 { font-weight: 400; font-size: 1.15rem; margin: 1.4rem 1.2rem .7rem; }
+  .card { margin: 0 1.2rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; backdrop-filter: blur(12px); }
+  .now { display: flex; gap: .9rem; align-items: center; overflow: hidden; position: relative; }
+  .now img { width: 4.6rem; height: 4.6rem; border-radius: .7rem; object-fit: cover; }
+  .now .tag { font-size: .75rem; color: #7fb2ff; text-transform: uppercase; letter-spacing: .06em; }
+  .now b { display: block; font-size: 1.1rem; font-weight: 500; margin-top: .15rem; }
+  .pulse { width: .55rem; height: .55rem; border-radius: 50%; background: #3ddc84; display: inline-block; margin-right: .4rem; box-shadow: 0 0 0 0 #3ddc8488; animation: p 1.6s infinite; }
+  @keyframes p { to { box-shadow: 0 0 0 .6rem #3ddc8400; } }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: 0 1.2rem; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: .8rem; }
+  .stat b { display: block; font-size: 1.25rem; font-weight: 500; } .stat small { color: var(--dim); font-size: .75rem; }
+  .row { display: flex; gap: .7rem; overflow-x: auto; padding: 0 1.2rem .3rem; scroll-snap-type: x mandatory; scroll-padding-inline: 1.2rem; scrollbar-width: none; }
+  .row::-webkit-scrollbar { display: none; }
+  .tile { flex: 0 0 7.2rem; scroll-snap-align: start; border: 0; padding: 0; background: none; color: #fff; text-align: left; }
+  .tile .art { width: 7.2rem; height: 7.2rem; border-radius: .9rem; background: #1b2640 center/cover; transition: transform .15s; }
+  .tile:active .art { transform: scale(.94); }
+  .tile span { display: block; font-size: .78rem; margin-top: .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { color: var(--dim); font-size: .7rem; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; padding: 0 1.2rem; }
+  .grid .tile .art { width: 100%; height: auto; aspect-ratio: 1; }
+  .filters { display: flex; gap: .5rem; padding: 0 1.2rem .8rem; overflow-x: auto; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: #fff; border-radius: 2rem; padding: .45rem .9rem; font: inherit; font-size: .85rem; white-space: nowrap; }
+  .chip.on { background: #fff; color: #000; }
+  .bar { height: .45rem; border-radius: 1rem; background: rgba(255,255,255,.12); overflow: hidden; margin: .5rem 0 .2rem; }
+  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 1rem; }
+  .kv { display: flex; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .kv:last-child { border: 0; } .kv span { color: var(--dim); } .kv b { font-weight: 500; text-align: right; max-width: 62%; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: .55rem 0 calc(.55rem + env(safe-area-inset-bottom)); background: rgba(5,10,24,.85); backdrop-filter: blur(18px); border-top: 1px solid var(--line); }
+  nav button { background: none; border: 0; color: var(--dim); font: inherit; font-size: .7rem; display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .2rem .8rem; }
+  nav button.on { color: #fff; } nav svg { width: 1.45rem; height: 1.45rem; }
+  section[hidden] { display: none; }
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 10; }
+  .sheet.open { opacity: 1; pointer-events: auto; }
+  .sheet .in { width: 100%; max-height: 88vh; overflow-y: auto; background: #0b1428; border-radius: 1.4rem 1.4rem 0 0; transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); padding-bottom: calc(1.4rem + env(safe-area-inset-bottom)); }
+  .sheet.open .in { transform: none; }
+  .hero { height: 11rem; background: #1b2640 center/cover; border-radius: 1.4rem 1.4rem 0 0; position: relative; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 40%, #0b1428); border-radius: inherit; }
+  .sheet h3 { margin: -1.6rem 1.2rem .8rem; position: relative; z-index: 1; font-weight: 500; font-size: 1.35rem; }
+  .grades { display: flex; gap: 1rem; margin-top: .6rem; }
+  .grades span { display: flex; align-items: center; gap: .3rem; font-size: .95rem; }
+  .ach { display: flex; gap: .7rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  .ach img { width: 2.6rem; height: 2.6rem; border-radius: .4rem; }
+  .ach.locked img { filter: grayscale(1); opacity: .5; }
+  .ach div { flex: 1; min-width: 0; } .ach b { font-weight: 500; font-size: .9rem; display: block; } .ach small { color: var(--dim); font-size: .75rem; }
+  .ach em { font-style: normal; font-size: .75rem; color: var(--dim); }
+  .muted { color: var(--dim); font-size: .85rem; }
+  .note { text-align: center; color: var(--dim); font-size: .75rem; margin: 1.6rem 1.2rem; }
+  .close { position: absolute; top: .8rem; right: .8rem; z-index: 2; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 0; background: rgba(0,0,0,.5); color: #fff; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="av" id="avatar"></div>
+  <div class="who"><b id="name">SS5</b><small>Steam Station 5 · Companion</small></div>
+  <div class="clock" id="clock"></div>
+</header>
+
+<section id="tab-home">
+  <h2>Now Playing</h2>
+  <div class="card now" id="now"></div>
+  <h2>Your Stats</h2>
+  <div class="stats" id="stats"></div>
+  <h2>Recently Played</h2>
+  <div class="row" id="recent"></div>
+  <h2>Most Played</h2>
+  <div class="row" id="most"></div>
+</section>
+
+<section id="tab-library" hidden>
+  <h2>Game Library</h2>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="library"></div>
+</section>
+
+<section id="tab-pc" hidden>
+  <h2>This PC</h2>
+  <div class="card" id="pc"></div>
+  <h2>Storage</h2>
+  <div class="card" id="storage"></div>
+</section>
+
+<p class="note">Just for looking: games play on your PC.</p>
+
+<nav>
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Library</button>
+  <button data-tab="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>PC</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+
+<script>
+  const K = new URLSearchParams(location.search).get('k');
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const cdn = (a, f) => `https://cdn.akamai.steamstatic.com/steam/apps/${a}/${f}`;
+  const hours = (m) => (m >= 60 ? `${Math.round(m / 60)} h` : `${m} min`);
+  const gb = (n) => (n >= 1e12 ? `${(n / 1e12).toFixed(1)} TB` : `${(n / 1e9).toFixed(1)} GB`);
+  const ago = (t) => { if (!t) return 'Never'; const d = (Date.now() - t) / 864e5; return d < 1 ? 'Today' : d < 2 ? 'Yesterday' : d < 30 ? `${Math.floor(d)} days ago` : new Date(t).toLocaleDateString(); };
+  let data = null, filter = 'all';
+
+  // Square art: the library capsule, falling back to the header picture.
+  const art = (g) => `<div class="art" style="background-image:url('${cdn(g.appid, 'library_600x900.jpg')}'),url('${cdn(g.appid, 'header.jpg')}')"></div>`;
+  const tile = (g, sub) => `<button class="tile" data-app="${esc(g.appid)}">${art(g)}<span>${esc(g.name)}</span><small>${esc(sub)}</small></button>`;
+
+  function render() {
+    const d = data;
+    if (d.user) {
+      $('name').textContent = d.user.name;
+      $('avatar').outerHTML = d.user.avatar ? `<img id="avatar" src="${esc(d.user.avatar)}" alt="">` : '<div class="av" id="avatar"></div>';
+    }
+    $('now').innerHTML = d.playing
+      ? `<img src="${cdn(d.playing.appid, 'header.jpg')}" alt=""><div><span class="tag"><i class="pulse"></i>Playing now</span><b>${esc(d.playing.name)}</b><small class="muted">On your PC</small></div>`
+      : `<div><span class="tag" style="color:var(--dim)">Nothing running</span><b>Your PC is waiting</b><small class="muted">Start a game on SS5 and it shows here.</small></div>`;
+    $('stats').innerHTML = [
+      [d.totals.games, 'Games'],
+      [d.totals.installed, 'Installed'],
+      [hours(d.totals.minutes), 'Played'],
+    ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><small>${l}</small></div>`).join('');
+    const recent = d.games.filter((g) => g.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 12);
+    $('recent').innerHTML = recent.map((g) => tile(g, ago(g.lastPlayed))).join('') || '<p class="muted">No games played yet.</p>';
+    $('most').innerHTML = [...d.games].sort((a, b) => b.minutes - a.minutes).filter((g) => g.minutes).slice(0, 12).map((g) => tile(g, hours(g.minutes))).join('');
+    renderLibrary();
+    const pc = d.pc;
+    $('pc').innerHTML = `
+      <div class="kv"><span>Processor</span><b>${esc(d.specs.cpu)}</b></div>
+      <div class="kv"><span>Graphics</span><b>${esc(d.specs.gpu)}</b></div>
+      <div class="kv"><span>CPU use</span><b>${typeof pc.cpuUsage === 'number' ? pc.cpuUsage + '%' : '—'}</b></div>
+      <div class="bar"><i style="width:${pc.cpuUsage || 0}%"></i></div>
+      <div class="kv"><span>Memory</span><b>${gb(pc.ramUsed)} of ${gb(pc.ramTotal)}</b></div>
+      <div class="bar"><i style="width:${Math.round((pc.ramUsed / pc.ramTotal) * 100)}%"></i></div>`;
+    $('storage').innerHTML = (d.storage?.drives || []).map((s) => {
+      const used = s.total - s.free;
+      return `<div class="kv"><span>${esc(s.label || 'Local Disk')} (${esc(s.letter)})</span><b>${gb(s.free)} free</b></div><div class="bar"><i style="width:${Math.round((used / s.total) * 100)}%"></i></div><small class="muted">${s.count} games · ${gb(s.games)}</small>`;
+    }).join('<div style="height:1rem"></div>') || '<p class="muted">No drives found.</p>';
+  }
+
+  function renderLibrary() {
+    const f = [['all', 'All'], ['installed', 'Installed'], ['played', 'Most Played']];
+    $('filters').innerHTML = f.map(([v, l]) => `<button class="chip${filter === v ? ' on' : ''}" data-f="${v}">${l}</button>`).join('');
+    let list = [...data.games];
+    if (filter === 'installed') list = list.filter((g) => g.installed);
+    if (filter === 'played') list.sort((a, b) => b.minutes - a.minutes);
+    else list.sort((a, b) => a.name.localeCompare(b.name));
+    $('library').innerHTML = list.map((g) => tile(g, g.minutes ? hours(g.minutes) : g.installed ? 'Installed' : 'Not installed')).join('');
+  }
+
+  // A game's details: play time, size and its trophies (no Play here).
+  async function openGame(appid) {
+    const g = data.games.find((x) => x.appid === appid) || { appid, name: '' };
+    $('sheetIn').innerHTML = `<button class="close" aria-label="Close">✕</button><div class="hero" style="background-image:url('${cdn(appid, 'library_hero.jpg')}'),url('${cdn(appid, 'header.jpg')}')"></div>
+      <h3>${esc(g.name)}</h3>
+      <div class="card"><div class="kv"><span>Play time</span><b>${hours(g.minutes || 0)}</b></div><div class="kv"><span>Last played</span><b>${ago(g.lastPlayed)}</b></div><div class="kv"><span>Status</span><b>${g.installed ? `Installed · ${gb(g.size)}` : 'Not installed'}</b></div></div>
+      <h2>Trophies</h2><div class="card" id="ach"><p class="muted">Loading…</p></div>`;
+    $('sheet').classList.add('open');
+    try {
+      const a = await fetch(`/achievements/${appid}?k=${K}`).then((r) => r.json());
+      if (!a.total) { $('ach').innerHTML = `<p class="muted">${esc(a.error || 'This game has no achievements.')}</p>`; return; }
+      const grade = (x) => (typeof x.rarity !== 'number' ? 'bronze' : x.rarity < 10 ? 'gold' : x.rarity < 35 ? 'silver' : 'bronze');
+      const n = { platinum: a.unlocked === a.total ? 1 : 0, gold: 0, silver: 0, bronze: 0 };
+      a.list.forEach((x) => x.achieved && n[grade(x)]++);
+      const cup = (c) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="var(--${c === 'platinum' ? 'plat' : c})"><path d="M7 3h10v3h3v2a4 4 0 0 1-4 4 5 5 0 0 1-3 2v3h3v3H8v-3h3v-3a5 5 0 0 1-3-2 4 4 0 0 1-4-4V6h3z"/></svg>`;
+      const list = [...a.list].sort((x, y) => y.achieved - x.achieved || (x.rarity ?? 101) - (y.rarity ?? 101));
+      $('ach').innerHTML = `<b>${a.percent}%</b> <span class="muted">· ${a.unlocked} of ${a.total}</span><div class="bar"><i style="width:${a.percent}%"></i></div>
+        <div class="grades">${['platinum', 'gold', 'silver', 'bronze'].map((c) => `<span>${cup(c)}${n[c]}</span>`).join('')}</div>
+        <div style="margin-top:.6rem">${list.map((x) => `<div class="ach${x.achieved ? '' : ' locked'}"><img src="${esc(x.icon || '')}" alt="" loading="lazy"><div><b>${esc(x.name)}</b><small>${esc(x.desc)}</small></div>${cup(grade(x))}<em>${typeof x.rarity === 'number' ? x.rarity.toFixed(1) + '%' : ''}</em></div>`).join('')}</div>`;
+    } catch { $('ach').innerHTML = '<p class="muted">Steam did not answer.</p>'; }
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab],[data-app],[data-f],.close,.sheet');
+    if (!t) return;
+    if (t.dataset.tab) {
+      document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b === t));
+      document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== `tab-${t.dataset.tab}`));
+      scrollTo(0, 0);
+    } else if (t.dataset.app) openGame(t.dataset.app);
+    else if (t.dataset.f) { filter = t.dataset.f; renderLibrary(); }
+    else if (t.classList.contains('close') || e.target === $('sheet')) $('sheet').classList.remove('open');
+  });
+
+  async function load() {
+    try {
+      data = await fetch(`/data?k=${K}`).then((r) => r.json());
+      render();
+    } catch {}
+  }
+  const tick = () => ($('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  tick(); setInterval(tick, 10000);
+  load(); setInterval(load, 15000);
+</script>
+</body>
+</html>

@@ -57,7 +57,7 @@
       const me=settings.profiles.find(p=>p.id===`steam-${steamAccount.steamid}`);
       settings.profileId=me.id;settings.profileName=me.name;settings.avatarImage=me.image;settings.avatar=0;
     }
-    settings.launchAtStartup=!!autostart.on;settings.startInsteadOfSteam=!!autostart.replaceSteam;settings.steamBackground=!!autostart.steamBackground;settings.psButtonOnly=!!autostart.psButtonOnly;
+    settings.launchAtStartup=!!autostart.on;settings.startInsteadOfSteam=!!autostart.replaceSteam;settings.steamBackground=!!autostart.steamBackground;settings.psButtonOnly=!!autostart.psButtonOnly;settings.phoneCompanion=!!autostart.phoneCompanion;settings.phoneUrl=autostart.phoneUrl||'';
     pollDownloads();pollRunning();
     info.steam=!!steamAccount;info.autostart=!!autostart.available;
   });
@@ -128,6 +128,7 @@
     async getInfo(){return {...info};},
     async setSettings(patch){await ready;let refused=false;for(const [key,value] of Object.entries(patch||{})){
       if(nativeKeys.has(key)){if(JSON.stringify(value)!==JSON.stringify(defaults[key]))refused=true;continue;}
+      if(key==='phoneCompanion'){try{const r=await fetch('/api/system/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:!!value})}).then(r=>r.json());settings.phoneCompanion=!!r.on;settings.phoneUrl=r.url||'';if(value&&!r.on)emit('notify',{title:'Phone Companion',body:'Port 5590 is in use by another app.',icon:'info',kind:'system'});}catch{}continue;}
       if(key==='offTimerMinutes'){try{await api.offTimer(Number(value)||0);}catch{}}
       if(key==='steamStatus'&&['online','away','invisible','offline'].includes(value)){
         try{await steamPost(`/api/steam/status/${value}`);}catch{}
