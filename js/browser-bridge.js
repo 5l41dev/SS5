@@ -16,6 +16,8 @@
     for(const key of ['favorite','hidden','removed'])if(typeof patch[key]==='boolean')result[key]=patch[key];
     if(typeof patch.name==='string'&&patch.name.trim())result.name=patch.name.trim().slice(0,160);
     if(['game','media'].includes(patch.category))result.category=patch.category;
+    if(Number.isInteger(patch.rating)&&patch.rating>=0&&patch.rating<=5)result.rating=patch.rating;
+    if(typeof patch.notes==='string')result.notes=patch.notes.slice(0,1000);
     if(patch.browserArt&&typeof patch.browserArt==='object')result.browserArt=Object.fromEntries(Object.entries(patch.browserArt).filter(([key,value])=>artKinds.includes(key)&&imageData(value)));
     return result;
   }
@@ -196,7 +198,12 @@
       const diff=games.length-before;
       emit('notify',{title:'Library Updated',body:`${games.length} games${diff>0?` · ${diff} new`:''}`,icon:'check',kind:'library'});
       return games.length;},
-    async refreshAll(){return api.scan();},async storageInfo(){return {drives:[],games:[],available:false};},
+    async refreshAll(){return api.scan();},async storageInfo(){try{return await fetch('/api/system/storage').then(r=>r.json());}catch{return {drives:[],games:[],available:false};}},
+    async storageDelete(ids){const list=(Array.isArray(ids)?ids:[ids]).map(steamAppId).filter(Boolean);for(const a of list)await steamPost(`/api/steam/uninstall/${a}`);return {deleted:[],handedToSteam:list.length};},
+    async pcUsage(){return fetch('/api/system/usage').then(r=>r.json()).catch(()=>null);},
+    async storeInfo(id){const appid=steamAppId(id);if(!appid)return null;const cc=(navigator.language.split('-')[1]||'pt').toLowerCase();return fetch(`/api/steam/store/${appid}?cc=${cc}`).then(r=>r.json()).catch(()=>null);},
+    async backupSettings(){const games=Object.fromEntries(Object.entries(savedGames).map(([k,v])=>{const {browserArt,...rest}=v||{};return [k,rest];}));return fetch('/api/system/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{settings,games}})}).then(r=>r.json());},
+    async restoreSettings(){const r=await fetch('/api/system/backup').then(r=>r.json());if(!r.data)throw new Error(r.error||'No backup found.');const d=r.data;for(const [k,v] of Object.entries(d.games||{}))savedGames[k]={...savedGames[k],...v};Object.assign(settings,d.settings||{});persist();return r.savedAt;},
     async soundPacks(){return [];},async browseSoundPacks(){return {items:[],total:0,available:false};},async achievements(appid,{lang='en',refresh=false}={}){const L={pt:'portuguese','pt-BR':'brazilian',es:'spanish',fr:'french',de:'german',it:'italian',ja:'japanese',ko:'koreana',ru:'russian',pl:'polish',tr:'turkish',zh:'schinese'};const l=L[lang]||L[String(lang).slice(0,2)]||'english';try{return await fetch(`/api/steam/achievements/${appid}?lang=${l}${refresh?'&refresh=1':''}`).then(r=>r.ok?r.json():null);}catch{return null;}},
     async openGameFolder(id){const appid=steamAppId(id);if(!appid)return false;const r=await fetch(`/api/steam/folder/${appid}`,{method:'POST'}).then(r=>r.json()).catch(()=>({error:'The local server did not answer.'}));if(r.error)notify(r.error);return !r.error;},
     async discordState(){return {status:'disconnected',configured:false,available:false,user:null,conversations:[],error:'Desktop Discord integration is unavailable in the browser.'};},

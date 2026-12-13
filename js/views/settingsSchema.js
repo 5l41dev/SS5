@@ -3,6 +3,7 @@
 import { api, state, refreshInfo, pushNotification, setSetting, isInstalled } from '../state.js';
 import { fmtBytes, escapeHtml } from '../util.js';
 import { confirmDialog, optionsMenu, infoDialog, textDialog } from '../ui/dialogs.js';
+import { openControllerTest } from '../extras.js';
 import { update, loadUpdate, checkUpdate, downloadUpdate, installUpdate, updateStatus } from '../updates.js';
 import { ytdlp, loadYtdlp } from '../thememusic.js';
 import { AVATARS } from '../ui/avatar.js';
@@ -931,6 +932,7 @@ export function buildSchema(router) {
           label: 'Idle and Breaks',
           items: () => [
             { type: 'choice', key: 'screensaverMinutes', label: 'Screensaver', options: [{ value: 0, label: 'Off' }, { value: 3, label: 'After 3 minutes' }, { value: 5, label: 'After 5 minutes' }, { value: 10, label: 'After 10 minutes' }, { value: 20, label: 'After 20 minutes' }], desc: 'When SS5 is left alone, your games’ artwork slowly fills the screen. Any button brings SS5 back.' },
+            { type: 'choice', key: 'accentColor', label: 'Accent Color', options: [{ value: 'blue', label: 'Blue' }, { value: 'purple', label: 'Purple' }, { value: 'red', label: 'Red' }, { value: 'green', label: 'Green' }, { value: 'orange', label: 'Orange' }, { value: 'pink', label: 'Pink' }], desc: 'The color of buttons, bars and highlights.' },
             { type: 'choice', key: 'textSize', label: 'Interface Size', options: [{ value: 1, label: 'Standard' }, { value: 1.1, label: 'Large' }, { value: 1.2, label: 'Extra Large' }], desc: 'Makes the whole interface bigger: text, tiles and menus.' },
             onOff('readAloud', 'Read Aloud', 'SS5 says the name of what you select, with Windows’ voice.'),
             { type: 'choice', key: 'breakReminderHours', label: 'Break Reminder', options: [{ value: 0, label: 'Off' }, { value: 1, label: 'Every hour' }, { value: 2, label: 'Every 2 hours' }, { value: 3, label: 'Every 3 hours' }], desc: 'A notification suggests a break after you play this long.' },
@@ -942,6 +944,14 @@ export function buildSchema(router) {
             onOff('doNotDisturb', 'Do Not Disturb', 'No pop-ups. Notifications still go to the list in the Control Center.'),
             onOff('friendAlerts', 'Friend Alerts', 'A notification when a Steam friend comes online or starts a game. Needs a Steam Web API key.'),
             { type: 'choice', key: 'offTimerMinutes', label: 'Turn Off PC In', options: [{ value: 0, label: 'Off' }, { value: 30, label: '30 minutes' }, { value: 60, label: '1 hour' }, { value: 90, label: '1 hour 30 minutes' }, { value: 120, label: '2 hours' }], desc: 'Windows turns the PC off after this time, even if SS5 is closed. Set it to Off to cancel.' },
+          ],
+        },
+        {
+          label: 'Backup and Controller',
+          items: () => [
+            { type: 'action', icon: 'download', label: 'Back Up Settings', desc: 'Saves your settings, ratings and notes to Documents › SS5 Backup.json.', run: async () => { try { const r = await api.backupSettings(); pushNotification({ title: 'Settings backed up', body: r.file || '', icon: 'check' }); } catch { pushNotification({ title: 'Backup failed', body: 'The local server did not answer.', icon: 'info' }); } } },
+            { type: 'action', icon: 'refresh', label: 'Restore Settings', desc: 'Brings back the settings, ratings and notes from Documents › SS5 Backup.json. SS5 restarts.', run: async () => { if (!(await confirmDialog({ title: 'Restore settings?', message: 'Your current settings are replaced by the backup.', confirmLabel: 'Restore' }))) return; try { await api.restoreSettings(); location.reload(); } catch (e) { pushNotification({ title: 'Nothing to restore', body: String(e.message || e), icon: 'info' }); } } },
+            { type: 'action', icon: 'gamepad', label: 'Test Controller', desc: 'Shows every button, trigger and stick as you press it. Press Options (≡) or Esc to finish.', run: () => openControllerTest() },
           ],
         },
         {

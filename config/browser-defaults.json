@@ -43,6 +43,7 @@
   "friendAlerts": true,
   "offTimerMinutes": 0,
   "textSize": 1,
+  "accentColor": "blue",
   "readAloud": false,
   "steamStatus": "online",
   "breakReminderHours": 0,

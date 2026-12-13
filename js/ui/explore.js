@@ -19,7 +19,7 @@ import { progressOf } from './downloads.js';
 import { loadStorage, fmtSize, driveName } from '../views/storage.js';
 import { steam, friendsList, onlineCount, presenceText } from '../steamfriends.js';
 import { update } from '../updates.js';
-import { playedTodayMinutes } from '../extras.js';
+import { playedTodayMinutes, lastWeek } from '../extras.js';
 import { t } from '../i18n.js';
 
 const RING = 2 * Math.PI * 42; // the battery ring's length (r = 42 in its 100 × 100 box)
@@ -51,6 +51,8 @@ export class ExploreHub {
       { id: 'downloads', col: 3, row: 2, cs: 1, rs: 1, build: () => this.buildDownloads(), run: () => host.openView('downloads') },
       { id: 'today', col: 4, row: 1, cs: 1, rs: 1, build: () => { const m = playedTodayMinutes(); return `<span class="ex-head">${icon('clock')}<span>${escapeHtml(t('Played Today'))}</span></span><b class="ex-big">${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`}</b>`; }, run: () => host.openView('library', { tab: 'game', sort: 'playtime' }) },
       { id: 'gamenews', col: 4, row: 2, cs: 1, rs: 1, build: () => this.buildGameNews(), run: () => this.newsItem && window.open(this.newsItem.url, '_blank') },
+      { id: 'week', col: 5, row: 0, cs: 1, rs: 2, build: () => { const w = lastWeek(); const max = Math.max(60, ...w.map((d) => d.min)); const total = w.reduce((n, d) => n + d.min, 0); return `<span class="ex-head">${icon('calendar')}<span>${escapeHtml(t('This Week'))}</span></span><b class="ex-big">${total >= 60 ? `${Math.floor(total / 60)} h ${total % 60} min` : `${total} min`}</b><span class="ex-week">${w.map((d) => `<span><i style="height:${Math.round((d.min / max) * 100)}%"></i><small>${escapeHtml(d.day)}</small></span>`).join('')}</span>`; }, run: () => host.openView('library', { tab: 'game', sort: 'playtime' }) },
+      { id: 'pc', col: 5, row: 2, cs: 1, rs: 1, build: () => { const u = this.usage; return `<span class="ex-head">${icon('system')}<span>${escapeHtml(t('This PC'))}</span></span>${u ? `<span>CPU ${u.cpu ?? '—'}%</span><span>RAM ${(u.ramUsed / 1073741824).toFixed(1)} / ${Math.round(u.ramTotal / 1073741824)} GB</span>` : `<span class="ex-dim">…</span>`}`; }, run: () => host.openView('settings', { category: 'storage' }) },
       { id: 'surprise', col: 4, row: 0, cs: 1, rs: 1, build: () => `<span class="ex-head">${icon('play')}<span>${escapeHtml(t('Surprise Me'))}</span></span><span class="ex-dim">${escapeHtml(t('Can’t decide? Pick an installed game at random.'))}</span>`, run: () => {
         const pool = state.games.filter((g) => g.installed !== false && !g.hidden);
         const g = pool[Math.floor(Math.random() * pool.length)];
@@ -70,6 +72,8 @@ export class ExploreHub {
       this.grid.append(w.el);
     });
     this.render();
+    // This PC card: CPU and RAM every 3 s while SS5 is in front.
+    setInterval(() => { if (document.visibilityState === 'visible' && api.pcUsage) api.pcUsage().then((u) => { if (u) { this.usage = u; this.paint('pc'); } }); }, 3000);
 
     const when = (evt, ids) =>
       on(evt, () => {

@@ -8,6 +8,7 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const fsp = fs.promises;
+const os = require('os');
 const path = require('path');
 const { execFile, spawn } = require('child_process');
 
@@ -425,6 +426,60 @@ function imageType(buf) {
 /* Library                                                           */
 /* ---------------------------------------------------------------- */
 
+/* ---------- This PC: drives, usage and specs ---------- */
+
+const psJson = (cmd) =>
+  new Promise((resolve) =>
+    execFile('powershell', ['-NoProfile', '-Command', `${cmd} | ConvertTo-Json -Compress`], { windowsHide: true, timeout: 15000 }, (e, out) => {
+      try { const v = JSON.parse(String(out || 'null')); resolve(v == null ? [] : Array.isArray(v) ? v : [v]); } catch { resolve([]); }
+    }));
+/** Drives with their games (Settings › Storage, the Explore storage card). */
+async function storageInfo() {
+  const disks = await psJson("Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID,VolumeName,Size,FreeSpace");
+  const local = await localSteam((await activeAccount())?.steamid);
+  const names = new Map((await library().catch(() => ({ games: [] }))).games.map((g) => [g.steamAppId, g]));
+  const games = [];
+  for (const [appid, i] of local.installed) {
+    if (!i.dir) continue;
+    const g = names.get(String(appid));
+    games.push({ id: `steam-${appid}`, name: (g && g.name) || i.name, drive: i.dir.slice(0, 2).toUpperCase(), size: i.sizeOnDisk || 0, lastUsed: g ? g.steamLastPlayed * 1000 || 0 : 0 });
+  }
+  const drives = disks.map((d) => {
+    const letter = String(d.DeviceID).toUpperCase();
+    const mine = games.filter((g) => g.drive === letter);
+    return { letter, label: d.VolumeName || '', total: Number(d.Size) || 0, free: Number(d.FreeSpace) || 0, games: mine.reduce((n, g) => n + g.size, 0), count: mine.length };
+  });
+  return { available: true, drives, games };
+}
+let cpuPrev = null;
+function usage() {
+  const t = os.cpus().reduce((a, c) => { for (const k in c.times) a[k === 'idle' ? 'idle' : 'busy'] += c.times[k]; return a; }, { idle: 0, busy: 0 });
+  const cpu = cpuPrev ? Math.round((100 * (t.busy - cpuPrev.busy)) / Math.max(1, t.busy - cpuPrev.busy + t.idle - cpuPrev.idle)) : null;
+  cpuPrev = t;
+  return { cpu, ramUsed: os.totalmem() - os.freemem(), ramTotal: os.totalmem() };
+}
+let specs = null;
+async function pcSpecs() {
+  if (!specs) {
+    const gpu = await psJson('Get-CimInstance Win32_VideoController | Select-Object Name');
+    specs = { cpu: ((os.cpus()[0] || {}).model || '').trim(), ram: os.totalmem(), gpu: gpu.map((g) => g.Name).filter(Boolean).join(', ') };
+  }
+  return specs;
+}
+/** Store facts for a game: price now and minimum PC requirements (no key). */
+async function storeInfo(appid, cc) {
+  const r = JSON.parse((await request(`https://store.steampowered.com/api/appdetails?appids=${appid}&cc=${encodeURIComponent(cc)}`)).body.toString());
+  const d = r[appid]?.data || {};
+  const plain = (html) => String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/li>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\n{2,}/g, '\n').trim();
+  return {
+    price: d.is_free ? 'Free' : d.price_overview ? d.price_overview.final_formatted : null,
+    discount: d.price_overview ? d.price_overview.discount_percent : 0,
+    minimum: plain(d.pc_requirements?.minimum),
+    recommended: plain(d.pc_requirements?.recommended),
+    pc: await pcSpecs(),
+  };
+}
+
 /* ---------- Friends (needs the user's Steam Web API key) ---------- */
 
 const PERSONA = { 0: 'offline', 1: 'online', 2: 'busy', 3: 'away', 4: 'snooze', 5: 'online', 6: 'online' };
@@ -822,6 +877,24 @@ async function api(req, res, url) {
     return send(res, 200, { status: m0[1] });
   }
   if (p === '/api/steam/friends') return send(res, 200, await friends());
+  if (p === '/api/system/storage') return send(res, 200, await storageInfo());
+  if (p === '/api/system/usage') return send(res, 200, usage());
+  m0 = /^\/api\/steam\/store\/(\d+)$/.exec(p);
+  if (m0) {
+    const cc = /^[a-z]{2}$/i.test(url.searchParams.get('cc') || '') ? url.searchParams.get('cc') : 'pt';
+    try { return send(res, 200, await storeInfo(m0[1], cc)); } catch { return send(res, 200, { error: 'The Steam Store did not answer.' }); }
+  }
+  // Settings backup in Documents (Settings › System › Backup).
+  if (p === '/api/system/backup') {
+    const file = path.join(os.homedir(), 'Documents', 'SS5 Backup.json');
+    if (req.method === 'POST') {
+      const body = await readBody(req, 4 * 1024 * 1024);
+      await fsp.mkdir(path.dirname(file), { recursive: true });
+      await fsp.writeFile(file, JSON.stringify({ savedAt: Date.now(), data: body.data || {} }, null, 2));
+      return send(res, 200, { ok: true, file });
+    }
+    try { return send(res, 200, JSON.parse(await fsp.readFile(file, 'utf8'))); } catch { return send(res, 404, { error: 'No backup found in Documents.' }); }
+  }
   m0 = /^\/api\/steam\/friend\/(chat|profile)\/(\d{17})$/.exec(p);
   if (m0 && req.method === 'POST') {
     launchSteamUrl(m0[1] === 'chat' ? `steam://friends/message/${m0[2]}` : `steam://url/SteamIDPage/${m0[2]}`);

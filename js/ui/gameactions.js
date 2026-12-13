@@ -579,6 +579,10 @@ async function gameOptionsMenu(game, anchor, { extra = [] } = {}) {
       run: () => api.updateGame(id, { favorite: !game.favorite }),
     },
     isInstalled(game) && api.openGameFolder ? { label: 'Open Game Folder', icon: 'folder', run: () => api.openGameFolder(id) } : null,
+    // Yours: a star rating and notes (ideas 24, 25).
+    { label: 'Your Rating', icon: 'star', hint: game.rating ? '★'.repeat(game.rating) : '', submenu: true, run: () => rateMenu(game, anchor) },
+    { label: game.notes ? 'Edit Notes' : 'Add Notes', icon: 'edit', run: async () => { const v = await textDialog({ title: t('Notes for {name}', { name: game.name }), value: game.notes || '', placeholder: 'Where you stopped, goals, codes…' }); if (v != null) api.updateGame(id, { notes: v }); } },
+    api.storeInfo && steamAppOf(game) ? { label: 'Price and PC Requirements', icon: 'bag', run: () => storeInfoDialog(game) } : null,
     // Steam's tools and pages for the game (ideas 27, 29, 30, 37, 42).
     api.gameNews && steamAppOf(game) ? { label: 'Latest News', icon: 'messages', submenu: true, run: () => gameNewsMenu(game, anchor) } : null,
     steamAppOf(game) ? { label: 'Community and Guides', icon: 'globe', submenu: true, run: () => communityMenu(game, anchor) } : null,
@@ -830,6 +834,32 @@ export async function pickPadEmulation(game, anchor, { virtual = false } = {}) {
 
 const steamAppOf = (g) => (g && /^\d+$/.test(String(g.steamAppId || '')) ? String(g.steamAppId) : null);
 const openWeb = (url) => window.open(url, '_blank');
+
+/** 1 to 5 stars, or none. */
+async function rateMenu(game, anchor) {
+  const items = [5, 4, 3, 2, 1].map((n) => ({ value: n, label: '★'.repeat(n) + '☆'.repeat(5 - n), checked: game.rating === n }));
+  items.push({ value: 0, label: 'No Rating', checked: !game.rating });
+  const choice = await optionsMenu({ title: 'Your Rating', anchor, items });
+  if (choice) api.updateGame(game.id, { rating: choice.value });
+}
+
+/** Price now and the minimum PC, next to this PC's (ideas 43, 44). */
+async function storeInfoDialog(game) {
+  const s = await api.storeInfo(game.id);
+  if (!s || s.error) return pushNotification({ title: game.name, body: (s && s.error) || 'The Steam Store did not answer.', icon: 'info' });
+  const gb = (n) => `${Math.round(n / 1073741824)} GB`;
+  const lines = [
+    `${t('Price')}: ${s.price || '—'}${s.discount ? ` (−${s.discount}%)` : ''}`,
+    '',
+    s.minimum || `${t('Minimum')}: —`,
+    '',
+    `${t('Your PC')}:`,
+    `CPU: ${s.pc.cpu}`,
+    `GPU: ${s.pc.gpu}`,
+    `RAM: ${gb(s.pc.ram)}`,
+  ];
+  await confirmDialog({ title: game.name, message: lines.join('\n'), confirmLabel: 'OK', cancelLabel: 'Close' });
+}
 
 /** The game's latest Steam news; picking one opens it in the browser. */
 async function gameNewsMenu(game, anchor) {

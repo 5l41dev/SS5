@@ -1207,3 +1207,20 @@ body.reduce-motion .pulse > i::after {
 .ss5-saver-info { position: absolute; left: 5vw; bottom: 6vh; color: #fff; text-shadow: 0 2px 12px #000a; display: flex; flex-direction: column; gap: .4em; }
 .ss5-saver-info b { font-size: 2.4vw; font-weight: 600; }
 .ss5-saver-info span { font-size: 1.4vw; opacity: .8; }
+
+/* Controller test (js/extras.js) */
+.ss5-padtest { position: fixed; inset: 0; z-index: 2147482000; background: rgba(0, 0, 0, .82); display: grid; place-items: center; color: #fff; }
+.pt-box { width: min(60rem, 90vw); text-align: center; }
+.pt-box h2 { font-size: 2.2rem; font-weight: 500; margin: 0 0 .4rem; }
+.pt-pad, .pt-hint { opacity: .7; }
+.pt-btns { display: grid; grid-template-columns: repeat(6, 1fr); gap: .8rem; margin: 2rem 0; }
+.pt-btns span { padding: .9rem .4rem; border-radius: .8rem; background: rgba(255, 255, 255, .08); transition: background .08s, transform .08s; }
+.pt-btns span.on { background: var(--blue); transform: scale(1.06); }
+.pt-sticks { display: flex; justify-content: center; gap: 6rem; margin-bottom: 1.6rem; }
+.pt-stick { width: 7rem; height: 7rem; border-radius: 50%; border: .2rem solid rgba(255, 255, 255, .3); display: grid; place-items: center; }
+.pt-stick i { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--blue); }
+.dlg-msg { max-height: 55vh; overflow-y: auto; }
+.ex-week { display: flex; gap: .45rem; align-items: flex-end; height: 5.5rem; margin-top: .8rem; }
+.ex-week span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: .3rem; }
+.ex-week i { display: block; width: 100%; min-height: .2rem; border-radius: .3rem; background: var(--blue); }
+.ex-week small { font-size: .75em; opacity: .6; }
