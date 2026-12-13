@@ -331,11 +331,24 @@ function playBuffer(buffer, gain, delay = 0) {
   src.start(c.currentTime + delay);
 }
 
-// Sounds the themes have no name for: signing in (SS5's own, every theme).
-// Everything else comes from the chosen sound theme.
-const LAUNCHER_SOUNDS = {
-  login: 'sounds/ss5/login.wav',
-};
+// The PS5 menu sounds supplied for SS5 (sounds/menu-ps5, sounds/menu-ps5-v2):
+// moving, selecting, going back and the start-up. They play over every sound
+// theme; Settings › Sound › Menu Sounds picks the set.
+const MENU_SETS = { ps5: 'sounds/menu-ps5', ps5v2: 'sounds/menu-ps5-v2' };
+let menuSet = 'ps5';
+let LAUNCHER_SOUNDS = menuFiles(menuSet);
+function menuFiles(set) {
+  const dir = MENU_SETS[set] || MENU_SETS.ps5;
+  return { scroll: `${dir}/Move.wav`, select: `${dir}/Select.wav`, back: `${dir}/Back.wav`, startup: `${dir}/Startup.wav` };
+}
+/** Choose the menu sound set ('ps5' or 'ps5v2'); loads it now. */
+export async function setMenuSounds(set) {
+  if (!MENU_SETS[set] || set === menuSet) return;
+  menuSet = set;
+  LAUNCHER_SOUNDS = menuFiles(set);
+  launcherSounds = new Map();
+  await loadLauncherSounds();
+}
 let launcherSounds = new Map();
 let launcherSoundsLoad = null;
 async function loadLauncherSounds() {
@@ -618,6 +631,8 @@ export const sfx = {
   // has it (ps5ChimeReady), else the theme's start-up sound; `delay` s from now.
   coldBoot(delay = 0) {
     if (!enabled) return;
+    const startup = launcherSounds.get('startup');
+    if (startup) return void playBuffer(startup, 1, delay);
     const chime = ps5Boot && ps5Boot.chime;
     if (chime) playBuffer(chime, ps5Boot.chimeGain, delay);
     else setTimeout(() => this.boot(), delay * 1000);

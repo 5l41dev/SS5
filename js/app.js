@@ -2,7 +2,7 @@ import { $, h, sleep } from './util.js';
 import { state, on, emit, loadState, api, pushNotification, setSetting } from './state.js';
 import { attachBrowserGames, browserGameConsumes } from './browser-games.js';
 import { setHandler, externalAction, externalStick, setGamepadPolling, setGamepadProbe, useGamepadApi } from './input.js';
-import { sfx, configureSound, setAmbient, setMusicScene, ps5BootMusic, ps5ChimeReady, fadeOutMusic, unlockAudio, resetAudio, setSoundPacks, withBuiltinPacks } from './sound.js';
+import { sfx, configureSound, setAmbient, setMusicScene, ps5BootMusic, ps5ChimeReady, fadeOutMusic, unlockAudio, resetAudio, setSoundPacks, withBuiltinPacks, setMenuSounds } from './sound.js';
 import { themeActive, setThemeConditions } from './thememusic.js';
 import { background } from './background.js';
 import { heroBg } from './ui/herobg.js';
@@ -191,13 +191,14 @@ async function checkOtherMedia() {
 /** Load the chosen sound / music packs when they change. */
 async function applySoundPacks(force = false) {
   const s = state.settings;
-  const key = `${s.soundPack || ''}|${s.musicPack || ''}`;
+  const key = `${s.soundPack || ''}|${s.musicPack || ''}|${s.menuSounds || ''}`;
   if (!force && key === packsKey) return;
   packsKey = key;
   let soundsIn;
   soundsLoading = new Promise((resolve) => (soundsIn = resolve));
   const job = (async () => {
     try {
+      await setMenuSounds(s.menuSounds || 'ps5');
       await setSoundPacks(await withBuiltinPacks(await api.soundPacks()), s.soundPack, s.musicPack, soundsIn);
     } catch {}
     soundsIn();

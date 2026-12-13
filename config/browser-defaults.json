@@ -54,6 +54,7 @@
   "designFocus": false,
   "designBanner": true,
   "soundPack": "builtin:ps5",
+  "menuSounds": "ps5",
   "musicPack": "builtin:ps5-music",
   "notifPopups": true,
   "notifPreview": true,

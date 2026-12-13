@@ -949,7 +949,17 @@ export function buildSchema(router) {
               ],
               desc: 'PlayStation 5 plays the console’s own menu sounds. SS5 is an alternative set made for SS5.',
             },
-            onOff('uiSounds', 'Menu Sounds', 'A sound for each move and selection.'),
+            {
+              type: 'choice',
+              key: 'menuSounds',
+              label: 'Menu Sounds',
+              options: [
+                { value: 'ps5', label: 'PS5' },
+                { value: 'ps5v2', label: 'PS5 V2' },
+              ],
+              desc: 'The sounds for moving, selecting, going back and starting up.',
+            },
+            onOff('uiSounds', 'Play Menu Sounds', 'A sound for each move and selection.'),
             { type: 'range', key: 'uiVolume', label: 'Menu Sound Volume', min: 0, max: 100, step: 5, unit: '%' },
             onOff('ambient', 'Background Music', 'Music while you are on the home screen.'),
             { type: 'range', key: 'ambientVolume', label: 'Music Volume', min: 0, max: 100, step: 5, unit: '%' },
