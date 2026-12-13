@@ -931,7 +931,17 @@ export function buildSchema(router) {
           label: 'Idle and Breaks',
           items: () => [
             { type: 'choice', key: 'screensaverMinutes', label: 'Screensaver', options: [{ value: 0, label: 'Off' }, { value: 3, label: 'After 3 minutes' }, { value: 5, label: 'After 5 minutes' }, { value: 10, label: 'After 10 minutes' }, { value: 20, label: 'After 20 minutes' }], desc: 'When SS5 is left alone, your games’ artwork slowly fills the screen. Any button brings SS5 back.' },
+            { type: 'choice', key: 'textSize', label: 'Interface Size', options: [{ value: 1, label: 'Standard' }, { value: 1.1, label: 'Large' }, { value: 1.2, label: 'Extra Large' }], desc: 'Makes the whole interface bigger: text, tiles and menus.' },
+            onOff('readAloud', 'Read Aloud', 'SS5 says the name of what you select, with Windows’ voice.'),
             { type: 'choice', key: 'breakReminderHours', label: 'Break Reminder', options: [{ value: 0, label: 'Off' }, { value: 1, label: 'Every hour' }, { value: 2, label: 'Every 2 hours' }, { value: 3, label: 'Every 3 hours' }], desc: 'A notification suggests a break after you play this long.' },
+          ],
+        },
+        {
+          label: 'Notifications and Power',
+          items: () => [
+            onOff('doNotDisturb', 'Do Not Disturb', 'No pop-ups. Notifications still go to the list in the Control Center.'),
+            onOff('friendAlerts', 'Friend Alerts', 'A notification when a Steam friend comes online or starts a game. Needs a Steam Web API key.'),
+            { type: 'choice', key: 'offTimerMinutes', label: 'Turn Off PC In', options: [{ value: 0, label: 'Off' }, { value: 30, label: '30 minutes' }, { value: 60, label: '1 hour' }, { value: 90, label: '1 hour 30 minutes' }, { value: 120, label: '2 hours' }], desc: 'Windows turns the PC off after this time, even if SS5 is closed. Set it to Off to cancel.' },
           ],
         },
         {

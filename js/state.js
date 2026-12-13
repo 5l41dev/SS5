@@ -137,7 +137,8 @@ export function pushNotification(n) {
   state.notifications.unshift(item);
   state.notifications = state.notifications.slice(0, 40);
   emit('notifications', item);
-  if (!n.silent) emit('toast', item);
+  // Do Not Disturb: kept in the notification list, no pop-up.
+  if (!n.silent && !state.settings.doNotDisturb) emit('toast', item);
   return item;
 }
 

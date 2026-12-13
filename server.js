@@ -425,6 +425,67 @@ function imageType(buf) {
 /* Library                                                           */
 /* ---------------------------------------------------------------- */
 
+/* ---------- Friends (needs the user's Steam Web API key) ---------- */
+
+const PERSONA = { 0: 'offline', 1: 'online', 2: 'busy', 3: 'away', 4: 'snooze', 5: 'online', 6: 'online' };
+async function friends() {
+  const account = await activeAccount();
+  const config = await readJson(configFile(), {});
+  if (!account) return { configured: false, status: 'unconfigured', friends: [], online: 0 };
+  if (!config.apiKey) return { configured: false, status: 'unconfigured', friends: [], online: 0, error: 'Add a Steam Web API key in Settings › Users and Accounts to see your friends.' };
+  const k = encodeURIComponent(config.apiKey);
+  try {
+    const fl = JSON.parse((await request(`https://api.steampowered.com/ISteamUser/GetFriendList/v1/?key=${k}&steamid=${account.steamid}&relationship=friend&format=json`)).body.toString());
+    const ids = (fl.friendslist?.friends || []).map((f) => f.steamid);
+    const list = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const ps = JSON.parse((await request(`https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${k}&steamids=${ids.slice(i, i + 100).join(',')}&format=json`)).body.toString());
+      for (const p of ps.response?.players || []) {
+        list.push({
+          id: p.steamid, name: p.personaname, avatar: p.avatarfull || p.avatarmedium || null,
+          state: PERSONA[p.personastate] || 'online', game: p.gameextrainfo || null, gameId: p.gameid || null,
+          lastOnline: (p.lastlogoff || 0) * 1000,
+        });
+      }
+    }
+    list.sort((a, b) => (a.state === 'offline') - (b.state === 'offline') || !!b.game - !!a.game || a.name.localeCompare(b.name));
+    return { configured: true, status: 'ok', available: true, friends: list, online: list.filter((f) => f.state !== 'offline').length, updated: Date.now() };
+  } catch (e) {
+    return { configured: true, status: 'error', friends: [], online: 0, error: 'Steam did not answer. Try again in a moment.' };
+  }
+}
+
+/* ---------- Power: sleep, turn off, restart, and a turn-off timer ---------- */
+
+function power(action) {
+  if (process.platform !== 'win32') return false;
+  const run = (cmd, args) => spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  if (action === 'sleep') run('rundll32.exe', ['powrprof.dll,SetSuspendState', '0,1,0']);
+  else if (action === 'shutdown') run('shutdown', ['/s', '/t', '0']);
+  else if (action === 'restart') run('shutdown', ['/r', '/t', '0']);
+  else return false;
+  return true;
+}
+let offTimer = null; // { at }
+function setOffTimer(minutes) {
+  if (process.platform !== 'win32') return null;
+  spawn('shutdown', ['/a'], { stdio: 'ignore', windowsHide: true }).on('error', () => {});
+  offTimer = null;
+  if (minutes > 0) {
+    // Windows itself counts down (and warns), so it works even if SS5 closes.
+    setTimeout(() => spawn('shutdown', ['/s', '/t', String(Math.round(minutes * 60))], { stdio: 'ignore', windowsHide: true }), 400);
+    offTimer = { at: Date.now() + minutes * 60000 };
+  }
+  return offTimer;
+}
+
+/* ---------- News for a game (no key needed) ---------- */
+
+async function gameNews(appid) {
+  const r = JSON.parse((await request(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${appid}&count=5&maxlength=240&format=json`)).body.toString());
+  return (r.appnews?.newsitems || []).map((n) => ({ title: n.title, url: n.url, date: (n.date || 0) * 1000, text: String(n.contents || '').replace(/<[^>]+>|\[[^\]]+\]/g, '').trim(), feed: n.feedlabel || '' }));
+}
+
 /* ---------- Achievements: Steam's list, your unlocks and how rare each one is ---------- */
 
 const achCache = new Map(); // `${steamid}|${appid}|${lang}` -> { at, data }
@@ -536,6 +597,7 @@ async function library() {
       steamAppId: String(a.appid),
       category: 'game',
       installed: !!a.installed,
+      sizeOnDisk: a.sizeOnDisk || 0,
       favorite: false,
       hidden: false,
       steamPlaytime: a.playtime || 0,
@@ -758,6 +820,31 @@ async function api(req, res, url) {
   if (m0 && req.method === 'POST') {
     launchSteamUrl(`steam://friends/status/${m0[1]}`);
     return send(res, 200, { status: m0[1] });
+  }
+  if (p === '/api/steam/friends') return send(res, 200, await friends());
+  m0 = /^\/api\/steam\/friend\/(chat|profile)\/(\d{17})$/.exec(p);
+  if (m0 && req.method === 'POST') {
+    launchSteamUrl(m0[1] === 'chat' ? `steam://friends/message/${m0[2]}` : `steam://url/SteamIDPage/${m0[2]}`);
+    return send(res, 200, { ok: true });
+  }
+  m0 = /^\/api\/system\/power\/(sleep|shutdown|restart)$/.exec(p);
+  if (m0 && req.method === 'POST') return send(res, 200, { ok: power(m0[1]) });
+  if (p === '/api/system/off-timer') {
+    if (req.method === 'POST') {
+      const { minutes } = await readBody(req);
+      return send(res, 200, { timer: setOffTimer(Math.max(0, Math.min(600, Number(minutes) || 0))) });
+    }
+    return send(res, 200, { timer: offTimer && offTimer.at > Date.now() ? offTimer : null });
+  }
+  m0 = /^\/api\/steam\/news\/(\d+)$/.exec(p);
+  if (m0) {
+    try { return send(res, 200, { news: await gameNews(m0[1]) }); } catch { return send(res, 200, { news: [] }); }
+  }
+  // Steam's own tools for a game: uninstall and verify files (Steam asks to confirm).
+  m0 = /^\/api\/steam\/(uninstall|validate)\/(\d+)$/.exec(p);
+  if (m0 && req.method === 'POST') {
+    launchSteamUrl(`steam://${m0[1]}/${m0[2]}`);
+    return send(res, 200, { ok: true });
   }
   m0 = /^\/api\/steam\/achievements\/(\d+)$/.exec(p);
   if (m0) {

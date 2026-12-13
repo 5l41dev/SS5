@@ -19,6 +19,7 @@ import { progressOf } from './downloads.js';
 import { loadStorage, fmtSize, driveName } from '../views/storage.js';
 import { steam, friendsList, onlineCount, presenceText } from '../steamfriends.js';
 import { update } from '../updates.js';
+import { playedTodayMinutes } from '../extras.js';
 import { t } from '../i18n.js';
 
 const RING = 2 * Math.PI * 42; // the battery ring's length (r = 42 in its 100 × 100 box)
@@ -48,6 +49,8 @@ export class ExploreHub {
       { id: 'recent', col: 2, row: 2, cs: 1, rs: 1, build: () => this.buildRecent(), run: () => this.recentGame && host.focusGame(this.recentGame.id) },
       { id: 'news', col: 3, row: 0, cs: 1, rs: 2, build: () => this.buildNews(), run: () => host.openView('settings', { category: 'system', section: 'System Software' }) },
       { id: 'downloads', col: 3, row: 2, cs: 1, rs: 1, build: () => this.buildDownloads(), run: () => host.openView('downloads') },
+      { id: 'today', col: 4, row: 1, cs: 1, rs: 1, build: () => { const m = playedTodayMinutes(); return `<span class="ex-head">${icon('clock')}<span>${escapeHtml(t('Played Today'))}</span></span><b class="ex-big">${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`}</b>`; }, run: () => host.openView('library', { tab: 'game', sort: 'playtime' }) },
+      { id: 'gamenews', col: 4, row: 2, cs: 1, rs: 1, build: () => this.buildGameNews(), run: () => this.newsItem && window.open(this.newsItem.url, '_blank') },
       { id: 'surprise', col: 4, row: 0, cs: 1, rs: 1, build: () => `<span class="ex-head">${icon('play')}<span>${escapeHtml(t('Surprise Me'))}</span></span><span class="ex-dim">${escapeHtml(t('Can’t decide? Pick an installed game at random.'))}</span>`, run: () => {
         const pool = state.games.filter((g) => g.installed !== false && !g.hidden);
         const g = pool[Math.floor(Math.random() * pool.length)];
@@ -294,6 +297,17 @@ export class ExploreHub {
         .slice(0, 3)
         .map((f) => `<span class="ex-friend">${av(f)}<span><b>${escapeHtml(f.name)}</b><em>${escapeHtml(presenceText(f))}</em></span></span>`)
         .join('')}</span>`;
+  }
+
+  /** The latest Steam news of the game you played last (idea 37). */
+  buildGameNews() {
+    const g = this.recentGame || state.games.filter((x) => x.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed)[0];
+    if (g && api.gameNews && this.newsFor !== g.id) {
+      this.newsFor = g.id;
+      api.gameNews(g.id).then((n) => { this.newsItem = n[0] || null; this.newsGame = g.name; this.paint('gamenews'); });
+    }
+    const n = this.newsItem;
+    return `<span class="ex-head">${icon('messages')}<span>${escapeHtml(t('Game News'))}</span></span>${n ? `<span class="ex-dim">${escapeHtml(this.newsGame || '')}</span><span>${escapeHtml(n.title)}</span>` : `<span class="ex-dim">${escapeHtml(t('News from the games you play shows up here.'))}</span>`}`;
   }
 
   buildRecent() {

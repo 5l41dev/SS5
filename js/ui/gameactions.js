@@ -1,6 +1,6 @@
 // Launching games and the per-game options ("…") menu.
 
-import { h, sleep } from '../util.js';
+import { h, sleep, fmtBytes, fmtDate } from '../util.js';
 import { api, on, emit, artUrl, state, findGame, pushNotification, downloadFor, isInstalled } from '../state.js';
 import { sfx } from '../sound.js';
 import { optionsMenu, confirmDialog, textDialog, matchDialog, themeTrackDialog } from './dialogs.js';
@@ -579,6 +579,11 @@ async function gameOptionsMenu(game, anchor, { extra = [] } = {}) {
       run: () => api.updateGame(id, { favorite: !game.favorite }),
     },
     isInstalled(game) && api.openGameFolder ? { label: 'Open Game Folder', icon: 'folder', run: () => api.openGameFolder(id) } : null,
+    // Steam's tools and pages for the game (ideas 27, 29, 30, 37, 42).
+    api.gameNews && steamAppOf(game) ? { label: 'Latest News', icon: 'messages', submenu: true, run: () => gameNewsMenu(game, anchor) } : null,
+    steamAppOf(game) ? { label: 'Community and Guides', icon: 'globe', submenu: true, run: () => communityMenu(game, anchor) } : null,
+    api.verifyGame && steamAppOf(game) ? { label: 'Verify Game Files', icon: 'check', run: () => api.verifyGame(id) } : null,
+    api.uninstallGame && steamAppOf(game) ? { label: 'Uninstall', icon: 'trash', hint: game.sizeOnDisk ? fmtBytes(game.sizeOnDisk) : '', danger: true, run: async () => { if (await confirmDialog({ title: t('Uninstall {name}?', { name: game.name }), message: game.sizeOnDisk ? t('This frees {size}. Steam asks you to confirm.', { size: fmtBytes(game.sizeOnDisk) }) : 'Steam asks you to confirm.', confirmLabel: 'Uninstall', danger: true })) api.uninstallGame(id); } } : null,
     { label: 'Change Artwork', icon: 'image', submenu: true, run: () => changeArtwork(game, anchor) },
     { label: 'Theme Music', icon: 'music', hint: themeMusicLabel(game), submenu: true, run: () => chooseThemeMusic(game, anchor) },
   ];
@@ -823,3 +828,26 @@ export async function pickPadEmulation(game, anchor, { virtual = false } = {}) {
   await api.updateGame(game.id, change);
 }
 
+const steamAppOf = (g) => (g && /^\d+$/.test(String(g.steamAppId || '')) ? String(g.steamAppId) : null);
+const openWeb = (url) => window.open(url, '_blank');
+
+/** The game's latest Steam news; picking one opens it in the browser. */
+async function gameNewsMenu(game, anchor) {
+  const news = await api.gameNews(game.id);
+  if (!news.length) return pushNotification({ title: game.name, body: 'No news for this game yet.', icon: 'info' });
+  const choice = await optionsMenu({ title: `${game.name} · News`, anchor, wide: true, items: news.map((n, i) => ({ value: i, label: n.title, hint: fmtDate(n.date), icon: 'messages' })) });
+  if (choice) openWeb(news[choice.value].url);
+}
+
+/** Steam Community pages for the game, in the browser. */
+async function communityMenu(game, anchor) {
+  const id = steamAppOf(game);
+  const pages = [
+    { value: `https://steamcommunity.com/app/${id}`, label: 'Community Hub', icon: 'friends' },
+    { value: `https://steamcommunity.com/app/${id}/guides/`, label: 'Guides', icon: 'info' },
+    { value: `https://steamcommunity.com/app/${id}/discussions/`, label: 'Discussions', icon: 'chat' },
+    { value: `https://store.steampowered.com/app/${id}`, label: 'Store Page', icon: 'bag' },
+  ];
+  const choice = await optionsMenu({ title: game.name, anchor, items: pages });
+  if (choice) openWeb(choice.value);
+}

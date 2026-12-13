@@ -89,6 +89,24 @@
     // The game never took over (it failed to start): SS5 comes back.
     setTimeout(()=>{if(document.hasFocus()&&!runningApp){veil.style.transition='opacity .8s ease';veil.style.opacity='0';}},12000);
   }
+  // Friends every minute (with a Web API key): the UI's list, and a
+  // notification when a friend comes online or starts a game (idea 47).
+  let friendsNow=null;
+  async function loadFriendsNow(){
+    const prev=friendsNow;
+    try{friendsNow=await fetch('/api/steam/friends').then(r=>r.json());}catch{return friendsNow;}
+    emit('steamfriends:state',friendsNow);
+    if(prev&&prev.configured&&friendsNow.configured&&settings.friendAlerts!==false){
+      const was=new Map(prev.friends.map(f=>[f.id,f]));
+      for(const f of friendsNow.friends){
+        const o=was.get(f.id);if(!o)continue;
+        if(o.state==='offline'&&f.state!=='offline')emit('notify',{title:f.name,body:'is online',icon:'friends',kind:'friends'});
+        else if(f.game&&f.game!==o.game)emit('notify',{title:f.name,body:`is playing ${f.game}`,icon:'gamepad',kind:'friends'});
+      }
+    }
+    return friendsNow;
+  }
+  setTimeout(function friendsLoop(){loadFriendsNow().finally(()=>setTimeout(friendsLoop,60000));},5000);
   let runningApp=0,runningSince=0;
   async function pollRunning(){
     try{
@@ -108,6 +126,7 @@
     async getInfo(){return {...info};},
     async setSettings(patch){await ready;let refused=false;for(const [key,value] of Object.entries(patch||{})){
       if(nativeKeys.has(key)){if(JSON.stringify(value)!==JSON.stringify(defaults[key]))refused=true;continue;}
+      if(key==='offTimerMinutes'){try{await api.offTimer(Number(value)||0);}catch{}}
       if(key==='steamStatus'&&['online','away','invisible','offline'].includes(value)){
         try{await steamPost(`/api/steam/status/${value}`);}catch{}
       }
@@ -181,7 +200,15 @@
     async soundPacks(){return [];},async browseSoundPacks(){return {items:[],total:0,available:false};},async achievements(appid,{lang='en',refresh=false}={}){const L={pt:'portuguese','pt-BR':'brazilian',es:'spanish',fr:'french',de:'german',it:'italian',ja:'japanese',ko:'koreana',ru:'russian',pl:'polish',tr:'turkish',zh:'schinese'};const l=L[lang]||L[String(lang).slice(0,2)]||'english';try{return await fetch(`/api/steam/achievements/${appid}?lang=${l}${refresh?'&refresh=1':''}`).then(r=>r.ok?r.json():null);}catch{return null;}},
     async openGameFolder(id){const appid=steamAppId(id);if(!appid)return false;const r=await fetch(`/api/steam/folder/${appid}`,{method:'POST'}).then(r=>r.json()).catch(()=>({error:'The local server did not answer.'}));if(r.error)notify(r.error);return !r.error;},
     async discordState(){return {status:'disconnected',configured:false,available:false,user:null,conversations:[],error:'Desktop Discord integration is unavailable in the browser.'};},
-    async steamFriends(){return {status:'unconfigured',available:false,friends:[],online:0,error:'Desktop Steam integration is unavailable in the browser.'};},
+    async steamFriends(){return friendsNow||await loadFriendsNow();},
+    async steamFriendsSetKey(data){const key=String((data&&data.key)||'').trim();if(!key)throw new Error('Paste your Steam Web API key first.');const r=await fetch('/api/steam/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});if(!r.ok)throw new Error('Steam refused that key.');return loadFriendsNow();},
+    async steamFriendsForget(){await fetch('/api/steam/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:''})}).catch(()=>{});friendsNow=null;return loadFriendsNow();},
+    async steamFriendsOpen(kind,id){if(kind==='friends'){location.href='steam://open/friends';return true;}if(!/^\d{17}$/.test(String(id)))return false;await steamPost(`/api/steam/friend/${kind==='profile'?'profile':'chat'}/${id}`);return true;},
+    async power(action){if(!['sleep','shutdown','restart'].includes(action))return false;await steamPost(`/api/system/power/${action}`);return true;},
+    async offTimer(minutes){return fetch('/api/system/off-timer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({minutes})}).then(r=>r.json());},
+    async gameNews(id){const appid=steamAppId(id);if(!appid)return [];return fetch(`/api/steam/news/${appid}`).then(r=>r.json()).then(r=>r.news||[]).catch(()=>[]);},
+    async uninstallGame(id){const appid=steamAppId(id);if(!appid)return false;await steamPost(`/api/steam/uninstall/${appid}`);return true;},
+    async verifyGame(id){const appid=steamAppId(id);if(!appid)return false;await steamPost(`/api/steam/validate/${appid}`);emit('notify',{title:'Verifying files',body:'Steam is checking the game’s files and fixes anything missing.',icon:'download',kind:'downloads'});return true;},
     async updateState(){return {status:'error',error:'Executable updates are unavailable in the browser.'};},async ytdlpState(){return {installed:false,available:false};},
     async themeFetchState(){return {running:false,done:0,total:0};},async themeCacheSize(){return 0;},async themeAudio(){return null;},async themeCandidates(){return [];},async themeFind(){return null;},async themeTrackAudio(){return null;},
     async cacheSize(){return 0;},async emulatorsInfo(){return {switch:null,switch2:null};},async emulatorsPads(){return [];},async getGpuPreference(){return {available:false,supported:false,preference:'auto'};},

@@ -1,7 +1,7 @@
 // Desktop app: the same local server (server.js) inside Electron, full screen.
 // Data (Steam account, API key, art cache) goes to the app's own user-data folder.
 'use strict';
-const { app, BrowserWindow, shell, Menu, globalShortcut } = require('electron');
+const { app, BrowserWindow, shell, Menu, globalShortcut, powerMonitor } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { start } = require('./server');
@@ -111,6 +111,8 @@ async function createWindow() {
     }
   });
   registerPsShortcut();
+  // Waking the PC from sleep: SS5 is the first thing on screen, as on the PS5.
+  powerMonitor.on('resume', () => setTimeout(() => bringBack(false), 1500));
   await win.loadURL(`${origin}/`);
 }
 

@@ -72,3 +72,52 @@ function tick() {
 export function initExtras() {
   setInterval(tick, 1000);
 }
+
+/* ---------- Interface size, read aloud and today's play time ---------- */
+
+let lastSize = null;
+function applySize() {
+  const z = Number(state.settings.textSize || 1);
+  if (z !== lastSize) {
+    lastSize = z;
+    document.documentElement.style.zoom = z === 1 ? '' : String(z);
+  }
+}
+
+let lastSpoken = null;
+function readAloud() {
+  if (!state.settings.readAloud || !window.speechSynthesis) return;
+  const el = document.querySelector('.focused');
+  if (!el || el === lastSpoken) return;
+  lastSpoken = el;
+  const text = (el.getAttribute('aria-label') || el.querySelector('.tt-name, .set-label, .qp-label, .ach-name, .ex-head')?.textContent || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!text) return;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+
+/** Minutes played today, kept per day on this PC (from the running games). */
+const TODAY_KEY = 'ss5-playtime-today';
+export function playedTodayMinutes() {
+  const day = new Date().toDateString();
+  let rec;
+  try { rec = JSON.parse(localStorage.getItem(TODAY_KEY) || '{}'); } catch { rec = {}; }
+  if (rec.day !== day) rec = { day, ms: 0 };
+  return Math.floor(rec.ms / 60000);
+}
+let lastCount = performance.now();
+function countPlay() {
+  const now = performance.now();
+  const dt = now - lastCount;
+  lastCount = now;
+  if (!state.running.size) return;
+  const day = new Date().toDateString();
+  let rec;
+  try { rec = JSON.parse(localStorage.getItem(TODAY_KEY) || '{}'); } catch { rec = {}; }
+  if (rec.day !== day) rec = { day, ms: 0 };
+  rec.ms += Math.min(dt, 60000);
+  localStorage.setItem(TODAY_KEY, JSON.stringify(rec));
+}
+
+setInterval(() => { applySize(); readAloud(); }, 250);
+setInterval(countPlay, 15000);
