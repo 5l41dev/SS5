@@ -79,6 +79,16 @@
   }
   // The game Steam has running (its RunningAppID), every 2 s: "playing" in SS5,
   // and SS5 back in front when the game closes.
+  // Play: SS5 fades slowly to black, then steps aside for the game (the server
+  // minimises the window); it fades back in when it has the focus again.
+  function fadeToGame(){
+    let veil=document.getElementById('game-veil');
+    if(!veil){veil=document.createElement('div');veil.id='game-veil';veil.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2147483647;transition:opacity 1.4s ease';document.body.append(veil);
+      window.addEventListener('focus',()=>{veil.style.transition='opacity .8s ease';veil.style.opacity='0';});}
+    veil.style.transition='opacity 1.4s ease';requestAnimationFrame(()=>{veil.style.opacity='1';});
+    // The game never took over (it failed to start): SS5 comes back.
+    setTimeout(()=>{if(document.hasFocus()&&!runningApp){veil.style.transition='opacity .8s ease';veil.style.opacity='0';}},12000);
+  }
   let runningApp=0,runningSince=0;
   async function pollRunning(){
     try{
@@ -133,14 +143,14 @@
     async removeGame(id){await ready;savedGames[id]={...savedGames[id],removed:true};games=games.filter(g=>g.id!==id);persist();emit('library:changed',games);return true;},
     async customArt(id,kind,image){if(!artKinds.includes(kind)||!imageData(image))throw new Error('Choose a PNG, JPEG or WebP image smaller than 2 MB.');await ready;const g=games.find(g=>g.id===id);if(!g)return null;return api.updateGame(id,{browserArt:{...g.browserArt,[kind]:image}});},
     async gamesRunning(){return runningApp?[{id:`steam-${runningApp}`,since:runningSince}]:(window.browserGameSession?.running()||[]);},
-    async launch(id){const appid=steamAppId(id);if(appid){await steamPost(`/api/steam/launch/${appid}`);
+    async launch(id){const appid=steamAppId(id);if(appid){fadeToGame();await steamPost(`/api/steam/launch/${appid}`);
       // Steam takes it from here: the Starting… screen ends when the game (or Steam) takes the focus, or after a few seconds.
       const started=()=>{window.removeEventListener('blur',started);clearTimeout(timer);emit('game:started',{id});};
       const timer=setTimeout(started,6000);window.addEventListener('blur',started);
       const g=games.find(x=>x.id===id);if(g){g.lastPlayed=Date.now();emit('library:changed',games);}
       return true;}
       if(!browserGames.has(id))return unavailable('launch');const host=await import('./browser-games.js');return host.launchBrowserGame(id,emit);},
-    async continueGame(id){if(steamAppId(id)){await fetch('/api/window/minimize',{method:'POST'}).catch(()=>{});return true;}if(!browserGames.has(id))return unavailable('continueGame');const host=await import('./browser-games.js');return host.resumeBrowserGame(id);},
+    async continueGame(id){if(steamAppId(id)){fadeToGame();await fetch('/api/window/minimize',{method:'POST'}).catch(()=>{});return true;}if(!browserGames.has(id))return unavailable('continueGame');const host=await import('./browser-games.js');return host.resumeBrowserGame(id);},
     async closeGame(id){if(steamAppId(id)){notify('Close the game from its own menu. SS5 comes back when it closes.','closeGame');return false;}if(!browserGames.has(id))return unavailable('closeGame');const host=await import('./browser-games.js');return host.closeBrowserGame(id);},
     async gameFrame(id){if(browserGames.has(id))return null;return unavailable('gameFrame');},
     async media(){return {active:false,sessions:[],available:false};},async mediaPlaying(){return false;},

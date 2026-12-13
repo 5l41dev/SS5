@@ -556,6 +556,13 @@ async function main() {
   // Switch User (the player menu): back to the welcome screen to pick a
   // user, then the home screen builds in again, as on the PS5. The home
   // screen stays drawn behind the stage (it's already painted).
+  // The PS button from a game (electron-main): every menu closes and the home screen shows.
+  window.__ss5Home = () => {
+    if (booting) return;
+    let o = topOverlay();
+    for (let n = 0; o && n < 8; n++, o = topOverlay()) o.close();
+    router.home();
+  };
   on('switch-user', async () => {
     if (booting) return;
     let o = topOverlay();

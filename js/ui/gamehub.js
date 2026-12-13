@@ -224,7 +224,7 @@ export class HubPanel {
     const dl = downloadFor(g);
     this.dlMode = dl ? (ACTIVE.has(dl.status) ? 'active' : 'update') : isInstalled(g) ? 'play' : 'download';
     const primary = running
-      ? { label: 'Play', icon: 'play', primary: true, run: (el) => launchGame(findGame(g.id) || g, { from: el }) }
+      ? { label: 'Playing', icon: 'play', primary: true, run: (el) => launchGame(findGame(g.id) || g, { from: el }) }
       : this.dlMode === 'update'
         ? { label: dl.status === 'error' ? 'Try Again' : 'Update', icon: 'download', primary: true, run: () => (isInstalled(g) ? startUpdate : startInstall)(findGame(g.id) || g) }
         : this.dlMode === 'active'

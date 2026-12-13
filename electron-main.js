@@ -35,10 +35,7 @@ function bringBack(controlCenter) {
   win.setAlwaysOnTop(true);
   win.focus();
   win.setAlwaysOnTop(false);
-  if (controlCenter) {
-    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Home' });
-    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Home' });
-  }
+  if (controlCenter) win.webContents.executeJavaScript('window.__ss5Home && window.__ss5Home()').catch(() => {});
 }
 // The PS button on the keyboard, anywhere (in a game too): Ctrl+Alt+Home.
 // In SS5 it goes back to the game; elsewhere it brings SS5 up with the Control Center.
