@@ -48,6 +48,11 @@ export class ExploreHub {
       { id: 'recent', col: 2, row: 2, cs: 1, rs: 1, build: () => this.buildRecent(), run: () => this.recentGame && host.focusGame(this.recentGame.id) },
       { id: 'news', col: 3, row: 0, cs: 1, rs: 2, build: () => this.buildNews(), run: () => host.openView('settings', { category: 'system', section: 'System Software' }) },
       { id: 'downloads', col: 3, row: 2, cs: 1, rs: 1, build: () => this.buildDownloads(), run: () => host.openView('downloads') },
+      { id: 'surprise', col: 4, row: 0, cs: 1, rs: 1, build: () => `<span class="ex-head">${icon('play')}<span>${escapeHtml(t('Surprise Me'))}</span></span><span class="ex-dim">${escapeHtml(t('Can’t decide? Pick an installed game at random.'))}</span>`, run: () => {
+        const pool = state.games.filter((g) => g.installed !== false && !g.hidden);
+        const g = pool[Math.floor(Math.random() * pool.length)];
+        if (g) host.focusGame(g.id);
+      } },
     ];
     this.widgets.forEach((w, i) => {
       w.el = h('button', {
@@ -110,7 +115,10 @@ export class ExploreHub {
 
   paintWelcome() {
     const name = state.settings.profileName || '';
-    this.welcome.textContent = name ? t('Welcome back, {name}', { name }) : t('Welcome back');
+    // The greeting follows the time of day.
+    const hr = new Date().getHours();
+    const part = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    this.welcome.textContent = name ? t(`${part}, {name}`, { name }) : t(part);
   }
 
   paint(id) {

@@ -1,6 +1,7 @@
 import { $, h, sleep } from './util.js';
 import { state, on, emit, loadState, api, pushNotification, setSetting } from './state.js';
 import { attachBrowserGames, browserGameConsumes } from './browser-games.js';
+import { initExtras, endScreensaver } from './extras.js';
 import { setHandler, externalAction, externalStick, setGamepadPolling, setGamepadProbe, useGamepadApi } from './input.js';
 import { sfx, configureSound, setAmbient, setMusicScene, ps5BootMusic, ps5ChimeReady, fadeOutMusic, unlockAudio, resetAudio, setSoundPacks, withBuiltinPacks, setMenuSounds } from './sound.js';
 import { themeActive, setThemeConditions } from './thememusic.js';
@@ -330,7 +331,9 @@ async function main() {
   router.quick = quick;
   attachBrowserGames(router, quick);
 
+  initExtras();
   setHandler((action, meta) => {
+    if (endScreensaver()) return;
     if (browserGameConsumes(action)) return;
     if (booting) {
       // Dialogs opened from the welcome screen (Options, Power…) come first.

@@ -1198,3 +1198,12 @@ body.reduce-motion .pulse > i::after {
 * {
   scrollbar-width: none;
 }
+
+/* Screensaver (js/extras.js) */
+.ss5-saver { position: fixed; inset: 0; z-index: 2147483000; background: #000; opacity: 0; transition: opacity .7s ease; cursor: none; }
+.ss5-saver.show { opacity: 1; }
+.ss5-saver-img { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transform: scale(1.08); transition: opacity 2.5s ease, transform 14s linear; }
+.ss5-saver-img.on { opacity: .85; transform: scale(1); }
+.ss5-saver-info { position: absolute; left: 5vw; bottom: 6vh; color: #fff; text-shadow: 0 2px 12px #000a; display: flex; flex-direction: column; gap: .4em; }
+.ss5-saver-info b { font-size: 2.4vw; font-weight: 600; }
+.ss5-saver-info span { font-size: 1.4vw; opacity: .8; }

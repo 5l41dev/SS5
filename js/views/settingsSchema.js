@@ -916,6 +916,13 @@ export function buildSchema(router) {
           ],
         },
         {
+          label: 'Idle and Breaks',
+          items: () => [
+            { type: 'choice', key: 'screensaverMinutes', label: 'Screensaver', options: [{ value: 0, label: 'Off' }, { value: 3, label: 'After 3 minutes' }, { value: 5, label: 'After 5 minutes' }, { value: 10, label: 'After 10 minutes' }, { value: 20, label: 'After 20 minutes' }], desc: 'When SS5 is left alone, your games’ artwork slowly fills the screen. Any button brings SS5 back.' },
+            { type: 'choice', key: 'breakReminderHours', label: 'Break Reminder', options: [{ value: 0, label: 'Off' }, { value: 1, label: 'Every hour' }, { value: 2, label: 'Every 2 hours' }, { value: 3, label: 'Every 3 hours' }], desc: 'A notification suggests a break after you play this long.' },
+          ],
+        },
+        {
           label: 'Tweaks',
           items: () => [
             onOff('steamBackground', 'Keep Steam in the Background', 'Steam’s own windows never come to the front: they are hidden as soon as they open. Install, sign-in and purchase windows still pop up so you can confirm them.'),

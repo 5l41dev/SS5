@@ -38,6 +38,8 @@
   "launchAtStartup": false,
   "startInsteadOfSteam": false,
   "steamBackground": false,
+  "screensaverMinutes": 5,
+  "breakReminderHours": 0,
   "psButtonOnly": false,
   "coldBoot": true,
   "onLaunch": "minimize",
