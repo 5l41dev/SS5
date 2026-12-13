@@ -939,6 +939,16 @@ export function buildSchema(router) {
         {
           label: 'Sound',
           items: () => [
+            {
+              type: 'choice',
+              key: 'soundPack',
+              label: 'Sound Theme',
+              options: [
+                { value: 'builtin:ss5', label: 'SS5' },
+                { value: 'builtin:ps5', label: 'PlayStation 5' },
+              ],
+              desc: 'SS5 has its own sounds, made for it. You can switch back to the PlayStation 5 sounds here.',
+            },
             onOff('uiSounds', 'Menu Sounds', 'A sound for each move and selection.'),
             { type: 'range', key: 'uiVolume', label: 'Menu Sound Volume', min: 0, max: 100, step: 5, unit: '%' },
             onOff('ambient', 'Background Music', 'Music while you are on the home screen.'),

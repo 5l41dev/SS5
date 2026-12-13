@@ -241,6 +241,10 @@ let music = null; // { id, buffer, loop, gain }
 let musicScene = 'home';
 let sceneOwn = false;
 const PS5_MUSIC = 'builtin:ps5-music';
+// SS5's own sounds, synthesised by scripts/make-ss5-sounds.js (sounds/ss5).
+const SS5_PACK = 'builtin:ss5';
+let ss5Meta = null;
+const ss5Sounds = () => (ss5Meta ||= fetch('sounds/ss5/pack.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
 // The PS5's own boot sounds, when this PC has them (sounds/ps5): its cold boot
 // chime and its onboarding track ({ loop, gain, buffer }). Loaded for the boot
 // screens only, let go at Home (the track is large).
@@ -254,6 +258,11 @@ const ps5Fallback = new Map();
 async function loadBuffer(id, file) {
   // A release's copy has the PS5's large sounds as Ogg Opus (pack.json's
   // "encoded": WAV name -> file, scripts/release-assets.js).
+  if (id === SS5_PACK) {
+    const res = await fetch(`sounds/ss5/${file}`);
+    if (!res.ok) throw new Error(file);
+    return ensure().decodeAudioData(await res.arrayBuffer());
+  }
   if (id.startsWith('builtin:')) {
     const m = await ps5Sounds();
     if (m && m.encoded && m.encoded[file]) file = m.encoded[file];
@@ -322,16 +331,10 @@ function playBuffer(buffer, gain, delay = 0) {
   src.start(c.currentTime + delay);
 }
 
-// The launcher's everyday PS5-style effects. These supplied files replace the
-// matching UI events across sound themes; the normal UI volume and mute still
-// apply through sfxBus.
+// Sounds the themes have no name for: signing in (SS5's own, every theme).
+// Everything else comes from the chosen sound theme.
 const LAUNCHER_SOUNDS = {
-  notification: 'sounds/launcher-ui/NOTIFICATION.mp3',
-  back: 'sounds/launcher-ui/ps5-back-button.mp3',
-  login: 'sounds/launcher-ui/ps5-login.mp3',
-  popup: 'sounds/launcher-ui/ps5-popup-2.mp3',
-  scroll: 'sounds/launcher-ui/ps5-scroll.mp3',
-  select: 'sounds/launcher-ui/ps5-selection-button.mp3',
+  login: 'sounds/ss5/login.wav',
 };
 let launcherSounds = new Map();
 let launcherSoundsLoad = null;
@@ -478,6 +481,9 @@ const PS5_THEMES = [
 
 /** The installed packs, after the PS5's own when this copy has them. */
 export async function withBuiltinPacks(list) {
+  const own = await ss5Sounds();
+  const ss5 = own ? [{ id: SS5_PACK, name: 'SS5', author: 'SS5', builtin: true, ui: true, files: own.ui, mappings: {} }] : [];
+  list = [...ss5, ...list];
   const m = await ps5Sounds();
   if (!m) return list;
   const files = [...m.ui, ...Object.values(m.boot || {})];
