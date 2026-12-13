@@ -1,0 +1,690 @@
+// Local server for SS5 (Steam Station 5): serves the site and a small Steam API.
+// Everything (account, API key, art cache) stays on this machine in DATA_DIR.
+//
+//   node server.js [port]          (start.bat)
+//   require('./server').start(...) (Electron, electron-main.js)
+'use strict';
+const http = require('http');
+const https = require('https');
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+const { execFile, spawn } = require('child_process');
+
+const ROOT = __dirname;
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.webm': 'video/webm', '.mp4': 'video/mp4',
+  '.otf': 'font/otf', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+};
+const STEAM_OPENID = 'https://steamcommunity.com/openid/login';
+const STEAMID64_BASE = 76561197960265728n;
+const ASSET_BASE = 'https://shared.akamai.steamstatic.com/store_item_assets/';
+const ART_KINDS = {
+  capsule: ['library_capsule_2x', 'library_capsule', 'main_capsule', 'header'],
+  hero: ['library_hero_2x', 'library_hero', 'page_background', 'hero_capsule', 'header'],
+  logo: ['library_logo_2x', 'library_logo'],
+  banner: ['header_2x', 'header', 'main_capsule'],
+  icon: ['community_icon'],
+};
+// Steam runtimes, redistributables and tools that are not games.
+const NOT_GAMES = new Set([228980, 1070560, 1391110, 1628350, 1493710, 1826330, 2180100, 250820, 1007, 243750, 1161040]);
+
+let DATA_DIR = path.join(ROOT, 'data');
+
+/* ---------------------------------------------------------------- */
+/* Small helpers                                                     */
+/* ---------------------------------------------------------------- */
+
+function request(url, { method = 'GET', body = null, headers = {}, max = 20 * 1024 * 1024, redirects = 3 } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(url, { method, headers: { 'User-Agent': 'ps5-ui-local/1.0', ...headers }, timeout: 20000 }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects > 0) {
+        res.resume();
+        return resolve(request(new URL(res.headers.location, url).toString(), { headers, max, redirects: redirects - 1 }));
+      }
+      const chunks = [];
+      let size = 0;
+      res.on('data', (c) => {
+        size += c.length;
+        if (size > max) req.destroy(new Error('Response too large'));
+        else chunks.push(c);
+      });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+    });
+    req.on('timeout', () => req.destroy(new Error('Timed out')));
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+  });
+}
+
+async function readJson(file, fallback) {
+  try {
+    return JSON.parse(await fsp.readFile(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+async function writeJson(file, value) {
+  await fsp.mkdir(path.dirname(file), { recursive: true });
+  await fsp.writeFile(file, JSON.stringify(value, null, 2));
+}
+
+const accountFile = () => path.join(DATA_DIR, 'steam-account.json'); // before several accounts (read once, then moved)
+const accountsFile = () => path.join(DATA_DIR, 'steam-accounts.json');
+let AUTOSTART_COMMAND = null; // set by start(): what Windows runs at sign-in
+
+/** { active: steamid|null, accounts: [{ steamid, name, avatar, signedInAt, refreshedAt }] } */
+async function loadAccounts() {
+  let a = await readJson(accountsFile(), null);
+  if (!a) {
+    const old = await readJson(accountFile(), null);
+    a = { active: old && old.steamid ? old.steamid : null, accounts: old && old.steamid ? [old] : [] };
+    if (old) { await writeJson(accountsFile(), a); await fsp.rm(accountFile(), { force: true }); }
+  }
+  if (!Array.isArray(a.accounts)) a.accounts = [];
+  if (!a.accounts.some((x) => x.steamid === a.active)) a.active = a.accounts[0] ? a.accounts[0].steamid : null;
+  return a;
+}
+const saveAccounts = (a) => writeJson(accountsFile(), a);
+const activeAccount = async () => { const a = await loadAccounts(); return a.accounts.find((x) => x.steamid === a.active) || null; };
+const publicAccount = (x) => x && { steamid: x.steamid, name: x.name, avatar: x.avatar || null, signedInAt: x.signedInAt || 0 };
+
+/* Start with Windows: the per-user Run key, as Windows' own startup apps. */
+const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+function reg(args) {
+  return new Promise((resolve) => execFile('reg', args, { windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
+}
+async function getAutostart() {
+  if (process.platform !== 'win32') return { available: false, on: false };
+  const out = await reg(['query', RUN_KEY, '/v', 'SS5']);
+  return { available: !!AUTOSTART_COMMAND, on: !!out && /SS5\s+REG_SZ/.test(out) };
+}
+async function setAutostart(on) {
+  if (process.platform !== 'win32' || !AUTOSTART_COMMAND) return getAutostart();
+  if (on) await reg(['add', RUN_KEY, '/v', 'SS5', '/t', 'REG_SZ', '/d', AUTOSTART_COMMAND, '/f']);
+  else await reg(['delete', RUN_KEY, '/v', 'SS5', '/f']);
+  return getAutostart();
+}
+const configFile = () => path.join(DATA_DIR, 'config.json');
+const metaFile = () => path.join(DATA_DIR, 'steam-meta.json');
+
+function send(res, status, body, type = 'application/json; charset=utf-8', extra = {}) {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+function readBody(req, max = 64 * 1024) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (c) => {
+      data += c;
+      if (data.length > max) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        resolve(data ? JSON.parse(data) : {});
+      } catch (e) {
+        reject(e);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function originOf(req) {
+  return `http://${req.headers.host}`;
+}
+
+// Only this machine may call the API (the server listens on 127.0.0.1 only,
+// and a page from another site can't POST to it with a matching Origin).
+function sameOrigin(req) {
+  const o = req.headers.origin;
+  return !o || o === originOf(req);
+}
+
+/* ---------------------------------------------------------------- */
+/* VDF (Valve's KeyValues text format)                               */
+/* ---------------------------------------------------------------- */
+
+function parseVdf(text) {
+  const root = {};
+  const stack = [root];
+  const re = /"((?:[^"\\]|\\.)*)"|([{}])/g;
+  let key = null;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[2] === '{') {
+      const obj = {};
+      stack[stack.length - 1][key ?? ''] = obj;
+      stack.push(obj);
+      key = null;
+    } else if (m[2] === '}') {
+      stack.pop();
+      if (!stack.length) break;
+      key = null;
+    } else {
+      const s = m[1].replace(/\\\\/g, '\\').replace(/\\"/g, '"');
+      if (key === null) key = s;
+      else {
+        stack[stack.length - 1][key] = s;
+        key = null;
+      }
+    }
+  }
+  return root;
+}
+
+const lower = (obj) => Object.fromEntries(Object.entries(obj || {}).map(([k, v]) => [k.toLowerCase(), v]));
+
+/* ---------------------------------------------------------------- */
+/* Local Steam install                                               */
+/* ---------------------------------------------------------------- */
+
+function steamPath() {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') {
+      const home = process.env.HOME || '';
+      const guess = [path.join(home, '.steam/steam'), path.join(home, '.local/share/Steam'), path.join(home, 'Library/Application Support/Steam')];
+      return resolve(guess.find((p) => fs.existsSync(p)) || null);
+    }
+    execFile('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath'], { windowsHide: true }, (err, out) => {
+      const m = !err && /SteamPath\s+REG_SZ\s+(.+)/i.exec(out || '');
+      const p = m ? path.normalize(m[1].trim()) : 'C:\\Program Files (x86)\\Steam';
+      resolve(fs.existsSync(p) ? p : null);
+    });
+  });
+}
+
+async function localSteam(steamid) {
+  const root = await steamPath();
+  if (!root) return { found: false, installed: new Map(), played: new Map(), library: new Set(), libs: [] };
+  const installed = new Map();
+  const libs = new Set([root]);
+  try {
+    const lf = lower(parseVdf(await fsp.readFile(path.join(root, 'steamapps', 'libraryfolders.vdf'), 'utf8')).libraryfolders);
+    for (const v of Object.values(lf)) if (v && typeof v === 'object' && v.path) libs.add(path.normalize(v.path));
+  } catch {}
+  for (const lib of libs) {
+    const dir = path.join(lib, 'steamapps');
+    let files = [];
+    try {
+      files = (await fsp.readdir(dir)).filter((f) => /^appmanifest_\d+\.acf$/i.test(f));
+    } catch {}
+    for (const f of files) {
+      try {
+        const st = lower(parseVdf(await fsp.readFile(path.join(dir, f), 'utf8')).AppState);
+        const appid = Number(st.appid);
+        const flags = Number(st.stateflags || 0);
+        if (appid) {
+          installed.set(appid, {
+            name: st.name,
+            complete: (flags & 4) === 4,
+            flags,
+            sizeOnDisk: Number(st.sizeondisk || 0),
+            toDownload: Number(st.bytestodownload || 0),
+            downloaded: Number(st.bytesdownloaded || 0),
+            toStage: Number(st.bytestostage || 0),
+            staged: Number(st.bytesstaged || 0),
+          });
+        }
+      } catch {}
+    }
+  }
+  // This account's own history on this PC: every app it has played, with time and date.
+  const played = new Map();
+  if (steamid) {
+    const accountId = String(BigInt(steamid) - STEAMID64_BASE);
+    try {
+      const cfg = parseVdf(await fsp.readFile(path.join(root, 'userdata', accountId, 'config', 'localconfig.vdf'), 'utf8'));
+      const steam = lower(lower(lower(lower(cfg.UserLocalConfigStore).software).valve).steam);
+      for (const [id, v] of Object.entries(steam.apps || {})) {
+        const a = lower(v);
+        const appid = Number(id);
+        if (appid && (a.lastplayed || a.playtime)) played.set(appid, { lastPlayed: Number(a.lastplayed || 0) * 1000, playtime: Number(a.playtime || 0) });
+      }
+    } catch {}
+  }
+  // Everything in the Steam client's library on this PC: it keeps a cache folder
+  // of art for each app the library shows (appcache/librarycache/<appid>).
+  const library = new Set();
+  try {
+    for (const d of await fsp.readdir(path.join(root, 'appcache', 'librarycache'), { withFileTypes: true })) {
+      if (d.isDirectory() && /^\d+$/.test(d.name)) library.add(Number(d.name));
+    }
+  } catch {}
+  return { found: true, root, installed, played, library, libs: [...libs] };
+}
+
+/* ---------------------------------------------------------------- */
+/* Steam store data (names, descriptions, art paths), cached          */
+/* ---------------------------------------------------------------- */
+
+let metaCache = null;
+async function loadMeta() {
+  if (!metaCache) metaCache = await readJson(metaFile(), {});
+  return metaCache;
+}
+
+async function storeItems(appids) {
+  const meta = await loadMeta();
+  const week = 7 * 24 * 3600 * 1000;
+  const want = appids.filter((id) => !meta[id] || Date.now() - meta[id].fetched > week);
+  for (let i = 0; i < want.length; i += 50) {
+    const ids = want.slice(i, i + 50);
+    const input = {
+      ids: ids.map((appid) => ({ appid })),
+      context: { language: 'english', country_code: 'US' },
+      data_request: { include_assets: true, include_basic_info: true },
+    };
+    try {
+      const r = await request(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+      const items = JSON.parse(r.body.toString()).response?.store_items || [];
+      for (const it of items) {
+        if (!it.appid) continue;
+        meta[it.appid] = {
+          fetched: Date.now(),
+          ok: it.success === 1,
+          name: it.name || null,
+          type: it.type ?? null,
+          description: it.basic_info?.short_description || '',
+          publisher: it.basic_info?.publishers?.[0]?.name || '',
+          developer: it.basic_info?.developers?.[0]?.name || '',
+          assets: it.assets || null,
+        };
+      }
+      for (const id of ids) if (!meta[id]) meta[id] = { fetched: Date.now(), ok: false };
+    } catch {}
+  }
+  if (want.length) await writeJson(metaFile(), meta).catch(() => {});
+  return meta;
+}
+
+function assetUrls(appid, kind, m) {
+  const urls = [];
+  const a = m && m.assets;
+  if (a && a.asset_url_format) {
+    for (const key of ART_KINDS[kind] || []) {
+      if (a[key]) urls.push(ASSET_BASE + a.asset_url_format.replace('${FILENAME}', a[key]));
+    }
+  }
+  // Older apps: the classic CDN names.
+  const classic = { capsule: ['library_600x900_2x.jpg', 'library_600x900.jpg', 'header.jpg'], hero: ['library_hero.jpg', 'header.jpg'], logo: ['logo.png'], banner: ['header.jpg'], icon: [] }[kind] || [];
+  for (const f of classic) urls.push(`https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/${f}`);
+  return urls;
+}
+
+async function art(appid, kind) {
+  const dir = path.join(DATA_DIR, 'art', String(appid));
+  const file = path.join(dir, kind);
+  try {
+    const cached = await fsp.readFile(file);
+    if (cached.length) return cached;
+    return null; // cached miss
+  } catch {}
+  const meta = (await storeItems([appid]))[appid];
+  for (const url of assetUrls(appid, kind, meta)) {
+    try {
+      const r = await request(url);
+      if (r.status === 200 && r.body.length > 200 && /^image\//.test(r.headers['content-type'] || '')) {
+        await fsp.mkdir(dir, { recursive: true });
+        await fsp.writeFile(file, r.body);
+        return r.body;
+      }
+    } catch {}
+  }
+  await fsp.mkdir(dir, { recursive: true });
+  await fsp.writeFile(file, Buffer.alloc(0)); // remember there is none
+  return null;
+}
+
+function imageType(buf) {
+  if (buf[0] === 0x89 && buf[1] === 0x50) return 'image/png';
+  if (buf[0] === 0xff && buf[1] === 0xd8) return 'image/jpeg';
+  if (buf.slice(8, 12).toString() === 'WEBP') return 'image/webp';
+  return 'application/octet-stream';
+}
+
+/* ---------------------------------------------------------------- */
+/* Library                                                           */
+/* ---------------------------------------------------------------- */
+
+async function ownedGames(steamid, key) {
+  if (!steamid || !key) return null;
+  const url = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(key)}&steamid=${steamid}&include_appinfo=1&include_played_free_games=1&format=json`;
+  const r = await request(url);
+  if (r.status !== 200) throw new Error(r.status === 401 || r.status === 403 ? 'The Steam Web API key was refused.' : `Steam answered ${r.status}.`);
+  return JSON.parse(r.body.toString()).response?.games || [];
+}
+
+async function library() {
+  const account = await activeAccount();
+  const config = await readJson(configFile(), {});
+  const steamid = account && account.steamid;
+  const local = await localSteam(steamid);
+  const apps = new Map(); // appid -> partial game
+  const put = (appid, patch) => apps.set(appid, { ...(apps.get(appid) || { appid }), ...patch });
+  let ownedError = null;
+  try {
+    for (const g of (await ownedGames(steamid, config.apiKey)) || []) {
+      put(g.appid, { name: g.name, playtime: g.playtime_forever || 0, lastPlayed: (g.rtime_last_played || 0) * 1000, owned: true });
+    }
+  } catch (e) {
+    ownedError = String(e.message || e);
+  }
+  for (const appid of local.library) put(appid, { owned: true });
+  for (const [appid, p] of local.played) put(appid, { playtime: Math.max(p.playtime, apps.get(appid)?.playtime || 0), lastPlayed: Math.max(p.lastPlayed, apps.get(appid)?.lastPlayed || 0) });
+  for (const [appid, i] of local.installed) put(appid, { installed: i.complete, name: apps.get(appid)?.name || i.name, sizeOnDisk: i.sizeOnDisk });
+  for (const id of NOT_GAMES) apps.delete(id);
+
+  const meta = await storeItems([...apps.keys()]);
+  const games = [];
+  for (const a of apps.values()) {
+    const m = meta[a.appid] || {};
+    // type 0 is a game on the store; tools, soundtracks, videos etc. are left out.
+    if (m.ok && m.type !== 0 && m.type !== null) continue;
+    const name = a.name || m.name;
+    if (!name) continue; // played once but unknown everywhere (delisted test apps…)
+    games.push({
+      id: `steam-${a.appid}`,
+      name,
+      source: 'steam',
+      steamAppId: String(a.appid),
+      category: 'game',
+      installed: !!a.installed,
+      favorite: false,
+      hidden: false,
+      steamPlaytime: a.playtime || 0,
+      steamLastPlayed: a.lastPlayed || 0,
+      art: { logo: 'logo', hero: 'hero', capsule: 'capsule', banner: 'banner', icon: 'icon' },
+      screenshots: [],
+      meta: { description: m.description || '', publisher: m.publisher || '', developer: m.developer || '' },
+    });
+  }
+  games.sort((x, y) => y.steamLastPlayed - x.steamLastPlayed || x.name.localeCompare(y.name));
+  return { games, steamFound: local.found, hasKey: !!config.apiKey, ownedError };
+}
+
+/* ---------------------------------------------------------------- */
+/* Installs: Steam does the work; its app manifests say how far along */
+/* ---------------------------------------------------------------- */
+
+const pendingInstalls = new Map(); // appid -> asked at (ms), until Steam writes its manifest
+const rates = new Map(); // appid -> { t, bytes, speed }
+
+async function downloads() {
+  const local = await localSteam(null);
+  const items = [];
+  const now = Date.now();
+  for (const [appid, i] of local.installed) {
+    const updating = (i.flags & 2) === 2 || (i.flags & 1024) === 1024;
+    if (i.complete && !updating) continue;
+    pendingInstalls.delete(appid);
+    const total = i.toDownload;
+    const done = Math.min(i.downloaded, total || i.downloaded);
+    const running = (i.flags & 1024) === 1024;
+    // Speed: bytes since the last look, smoothed.
+    const r = rates.get(appid);
+    let speed = r ? r.speed : 0;
+    if (r && now > r.t && done >= r.bytes) {
+      const inst = ((done - r.bytes) * 1000) / (now - r.t);
+      speed = r.speed ? r.speed * 0.6 + inst * 0.4 : inst;
+    }
+    rates.set(appid, { t: now, bytes: done, speed });
+    const downloadedAll = total > 0 && done >= total;
+    const installing = running && downloadedAll && i.toStage > 0 && i.staged < i.toStage;
+    const status = !running ? 'paused' : installing ? 'installing' : total === 0 ? 'starting' : 'downloading';
+    items.push({
+      appid: String(appid),
+      gameId: `steam-${appid}`,
+      source: 'steam',
+      install: !i.complete,
+      status,
+      phase: status === 'starting' ? 'preparing' : undefined,
+      total,
+      done,
+      stageTotal: i.toStage,
+      staged: i.staged,
+      speed: status === 'downloading' ? Math.round(speed) : 0,
+      eta: status === 'downloading' && speed > 0 ? Math.round((total - done) / speed) : 0,
+      steamRunning: true,
+      name: i.name,
+    });
+  }
+  for (const [appid, at] of pendingInstalls) {
+    if (now - at > 15 * 60 * 1000) { pendingInstalls.delete(appid); continue; }
+    items.push({ appid: String(appid), gameId: `steam-${appid}`, source: 'steam', install: true, status: 'starting', phase: 'confirm', total: 0, done: 0, steamRunning: true });
+  }
+  return { items, available: local.found };
+}
+
+/* ---------------------------------------------------------------- */
+/* Steam sign-in (OpenID 2.0)                                        */
+/* ---------------------------------------------------------------- */
+
+function loginUrl(origin, via) {
+  const p = new URLSearchParams({
+    'openid.ns': 'http://specs.openid.net/auth/2.0',
+    'openid.mode': 'checkid_setup',
+    'openid.return_to': `${origin}/api/steam/return${via === 'browser' ? '?via=browser' : ''}`,
+    'openid.realm': origin,
+    'openid.identity': 'http://specs.openid.net/auth/2.0/identifier_select',
+    'openid.claimed_id': 'http://specs.openid.net/auth/2.0/identifier_select',
+  });
+  return `${STEAM_OPENID}?${p}`;
+}
+
+async function verifyReturn(origin, query) {
+  if (query.get('openid.mode') !== 'id_res') throw new Error('Sign-in was cancelled.');
+  if (!String(query.get('openid.return_to') || '').startsWith(`${origin}/api/steam/return`)) throw new Error('Unexpected return address.');
+  if (query.get('openid.op_endpoint') !== STEAM_OPENID) throw new Error('Unexpected OpenID provider.');
+  const claimed = /^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/.exec(query.get('openid.claimed_id') || '');
+  if (!claimed) throw new Error('No Steam ID in the answer.');
+  // Ask Steam itself whether this answer is genuine.
+  const check = new URLSearchParams(query);
+  check.set('openid.mode', 'check_authentication');
+  const body = check.toString();
+  const r = await request(STEAM_OPENID, {
+    method: 'POST',
+    body,
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) },
+  });
+  if (!/is_valid\s*:\s*true/.test(r.body.toString())) throw new Error('Steam did not confirm the sign-in.');
+  return claimed[1];
+}
+
+async function profile(steamid) {
+  const out = { steamid, name: 'Player', avatar: null };
+  try {
+    const xml = (await request(`https://steamcommunity.com/profiles/${steamid}/?xml=1`)).body.toString();
+    const tag = (t) => (new RegExp(`<${t}><!\\[CDATA\\[([\\s\\S]*?)\\]\\]></${t}>`).exec(xml) || [])[1];
+    out.name = (tag('steamID') || out.name).trim();
+    const avatarUrl = tag('avatarFull') || tag('avatarMedium');
+    if (avatarUrl && /^https:\/\/[a-z0-9.-]*steamstatic\.com\//.test(avatarUrl)) {
+      const img = await request(avatarUrl, { max: 1024 * 1024 });
+      if (img.status === 200) out.avatar = `data:${imageType(img.body)};base64,${img.body.toString('base64')}`;
+    }
+  } catch {}
+  return out;
+}
+
+function launchSteamUrl(url) {
+  if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
+}
+
+/* ---------------------------------------------------------------- */
+/* HTTP                                                              */
+/* ---------------------------------------------------------------- */
+
+function donePage(title, text) {
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>SS5 - ${esc(title)}</title>
+<style>body{margin:0;height:100vh;display:grid;place-items:center;background:#0b0f1a;color:#fff;font:16px Segoe UI,Arial,sans-serif}
+div{text-align:center}h1{font-weight:300;font-size:32px;margin:0 0 12px}p{opacity:.7}</style></head>
+<body><div><h1>${esc(title)}</h1><p>${esc(text)}</p></div><script>setTimeout(()=>window.close(),2500)</script></body></html>`;
+}
+
+async function api(req, res, url) {
+  const p = url.pathname;
+  let m0;
+  if (req.method === 'POST' && !sameOrigin(req)) return send(res, 403, { error: 'Forbidden' });
+
+  // via=browser: the app sent the sign-in to the normal browser; it ends there on a short page.
+  if (p === '/api/steam/login') return send(res, 302, '', 'text/plain', { Location: loginUrl(originOf(req), url.searchParams.get('via')) });
+
+  if (p === '/api/steam/return') {
+    const viaBrowser = url.searchParams.get('via') === 'browser';
+    try {
+      const steamid = await verifyReturn(originOf(req), url.searchParams);
+      const acc = await profile(steamid);
+      const a = await loadAccounts();
+      const now = Date.now();
+      a.accounts = [...a.accounts.filter((x) => x.steamid !== steamid), { ...acc, signedInAt: now, refreshedAt: now }];
+      a.active = steamid;
+      a.lastSignIn = now;
+      await saveAccounts(a);
+      if (viaBrowser) return send(res, 200, donePage(`Signed in as ${acc.name}`, 'You can close this tab and go back to SS5.'), 'text/html; charset=utf-8');
+      return send(res, 302, '', 'text/plain', { Location: '/?steam=ok' });
+    } catch (e) {
+      const msg = String(e.message || e);
+      if (viaBrowser) return send(res, 200, donePage('Steam sign-in failed', msg), 'text/html; charset=utf-8');
+      return send(res, 302, '', 'text/plain', { Location: `/?steam=error&msg=${encodeURIComponent(msg)}` });
+    }
+  }
+
+  if (p === '/api/steam/me') {
+    const a = await loadAccounts();
+    // Keep names and pictures as they are on Steam now (at most every few hours).
+    let changed = false;
+    for (const [i, x] of a.accounts.entries()) {
+      if (Date.now() - (x.refreshedAt || x.signedInAt || 0) < 3 * 3600 * 1000) continue;
+      const fresh = await profile(x.steamid);
+      if (fresh.name !== 'Player' || fresh.avatar) a.accounts[i] = { ...x, ...fresh, avatar: fresh.avatar || x.avatar, refreshedAt: Date.now() };
+      else a.accounts[i] = { ...x, refreshedAt: Date.now() };
+      changed = true;
+    }
+    if (changed) await saveAccounts(a).catch(() => {});
+    const config = await readJson(configFile(), {});
+    const account = a.accounts.find((x) => x.steamid === a.active) || null;
+    return send(res, 200, { account: publicAccount(account), accounts: a.accounts.map(publicAccount), lastSignIn: a.lastSignIn || 0, hasKey: !!config.apiKey });
+  }
+
+  m0 = /^\/api\/steam\/(use|remove)\/(\d{17})$/.exec(p);
+  if (m0 && req.method === 'POST') {
+    const a = await loadAccounts();
+    if (!a.accounts.some((x) => x.steamid === m0[2])) return send(res, 404, { error: 'No such account.' });
+    if (m0[1] === 'use') a.active = m0[2];
+    else {
+      // Forget the account in SS5: its name, picture and sign-in. (Steam itself is not affected.)
+      a.accounts = a.accounts.filter((x) => x.steamid !== m0[2]);
+      if (a.active === m0[2]) a.active = a.accounts[0] ? a.accounts[0].steamid : null;
+    }
+    await saveAccounts(a);
+    return send(res, 200, { ok: true, active: a.active, count: a.accounts.length });
+  }
+
+  if (p === '/api/steam/logout' && req.method === 'POST') {
+    const a = await loadAccounts();
+    a.accounts = a.accounts.filter((x) => x.steamid !== a.active);
+    a.active = a.accounts[0] ? a.accounts[0].steamid : null;
+    await saveAccounts(a);
+    return send(res, 200, { ok: true, active: a.active, count: a.accounts.length });
+  }
+
+  if (p === '/api/system/autostart') {
+    if (req.method === 'POST') {
+      const { on } = await readBody(req);
+      return send(res, 200, await setAutostart(!!on));
+    }
+    return send(res, 200, await getAutostart());
+  }
+
+  if (p === '/api/steam/key' && req.method === 'POST') {
+    const { key } = await readBody(req);
+    const config = await readJson(configFile(), {});
+    if (key === null || key === '') delete config.apiKey;
+    else if (/^[0-9A-F]{32}$/i.test(String(key))) config.apiKey = String(key).toUpperCase();
+    else return send(res, 400, { error: 'A Steam Web API key is 32 letters and digits.' });
+    await writeJson(configFile(), config);
+    return send(res, 200, { ok: true, hasKey: !!config.apiKey });
+  }
+
+  if (p === '/api/steam/games') return send(res, 200, await library());
+
+  let m = /^\/api\/steam\/art\/(\d{1,10})\/(capsule|hero|logo|banner|icon)$/.exec(p);
+  if (m) {
+    const img = await art(Number(m[1]), m[2]);
+    if (!img) return send(res, 404, { error: 'No art' });
+    return send(res, 200, img, imageType(img), { 'Cache-Control': 'public, max-age=604800' });
+  }
+
+  if (p === '/api/steam/downloads') return send(res, 200, await downloads());
+
+  m = /^\/api\/steam\/(launch|install)\/(\d{1,10})$/.exec(p);
+  if (m && req.method === 'POST') {
+    if (m[1] === 'install') pendingInstalls.set(Number(m[2]), Date.now());
+    launchSteamUrl(m[1] === 'launch' ? `steam://rungameid/${m[2]}` : `steam://install/${m[2]}`);
+    return send(res, 200, { ok: true });
+  }
+
+  return send(res, 404, { error: 'Not found' });
+}
+
+async function staticFile(req, res, url) {
+  let rel = decodeURIComponent(url.pathname);
+  if (rel.endsWith('/')) rel += 'index.html';
+  const file = path.normalize(path.join(ROOT, rel));
+  const dataDir = path.normalize(DATA_DIR + path.sep);
+  // Inside the site only; never the data folder, the server or the packaging files.
+  // (Checked on the path inside the site: the packaged app itself lives under dist\.)
+  const inside = path.relative(ROOT, file).split(path.sep).join('/');
+  if (!file.startsWith(ROOT + path.sep) || file.startsWith(dataDir) || /^(node_modules|dist|data|\.git)(\/|$)/.test(inside) || /^(server|electron-main)\.js$|^package(-lock)?\.json$/.test(inside)) {
+    return send(res, 404, 'Not found', 'text/plain');
+  }
+  try {
+    const st = await fsp.stat(file);
+    if (!st.isFile()) throw new Error();
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-cache' });
+    fs.createReadStream(file).pipe(res);
+  } catch {
+    send(res, 404, 'Not found', 'text/plain');
+  }
+}
+
+function start({ port = 5577, dataDir = null, host = '127.0.0.1', autostartCommand } = {}) {
+  if (dataDir) DATA_DIR = dataDir;
+  // node server.js: Windows runs start.bat (the server and the browser).
+  AUTOSTART_COMMAND = autostartCommand !== undefined ? autostartCommand : `"${path.join(ROOT, 'start.bat')}"`;
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    try {
+      if (url.pathname.startsWith('/api/')) await api(req, res, url);
+      else await staticFile(req, res, url);
+    } catch (e) {
+      if (!res.headersSent) send(res, 500, { error: String(e.message || e) });
+      else res.end();
+    }
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => resolve(server));
+  });
+}
+
+module.exports = { start };
+
+if (require.main === module) {
+  const port = Number(process.argv[2]) || 5577;
+  start({ port }).then(
+    () => console.log(`SS5 running at http://127.0.0.1:${port}/  (Ctrl+C to stop)`),
+    (e) => {
+      console.error(e.code === 'EADDRINUSE' ? `A porta ${port} ja esta ocupada.` : e);
+      process.exit(1);
+    }
+  );
+}

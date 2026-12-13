@@ -1,0 +1,18 @@
+{
+  "name": "ss5",
+  "productName": "SS5",
+  "version": "1.0.0",
+  "description": "SS5 - Steam Station 5: a PS5-style home screen for your Steam library (local only)",
+  "author": "5l41 and Blue Sally",
+  "main": "electron-main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "serve": "node server.js",
+    "build": "electron-packager . \"SS5\" --platform=win32 --arch=x64 --icon=assets/ss5.ico --out=dist --overwrite --asar --ignore=\"^/(data|dist|docs/engineering-notes|\\.git)(/|$)\" --ignore=\"\\.bat$\""
+  },
+  "devDependencies": {
+    "@electron/packager": "latest",
+    "electron": "latest"
+  }
+}

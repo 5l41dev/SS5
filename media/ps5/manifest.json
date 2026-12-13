@@ -1,0 +1,137 @@
+{
+  "generated": "scripts/ps5-backgrounds.js",
+  "explore": [
+    {
+      "id": "bg-0",
+      "label": "Background 1",
+      "image": "bg-0.jpg",
+      "thumb": "bg-0-thumb.jpg"
+    },
+    {
+      "id": "bg-1",
+      "label": "Background 2",
+      "image": "bg-1.jpg",
+      "thumb": "bg-1-thumb.jpg"
+    },
+    {
+      "id": "bg-2",
+      "label": "Background 3",
+      "image": "bg-2.jpg",
+      "thumb": "bg-2-thumb.jpg"
+    },
+    {
+      "id": "bg-3",
+      "label": "Background 4",
+      "image": "bg-3.jpg",
+      "thumb": "bg-3-thumb.jpg"
+    },
+    {
+      "id": "bg-4",
+      "label": "Background 5",
+      "image": "bg-4.jpg",
+      "thumb": "bg-4-thumb.jpg"
+    },
+    {
+      "id": "bg-5",
+      "label": "Background 6",
+      "image": "bg-5.jpg",
+      "thumb": "bg-5-thumb.jpg"
+    },
+    {
+      "id": "bg-6",
+      "label": "Background 7",
+      "image": "bg-6.jpg",
+      "thumb": "bg-6-thumb.jpg"
+    },
+    {
+      "id": "bg-7",
+      "label": "Background 8",
+      "image": "bg-7.jpg",
+      "thumb": "bg-7-thumb.jpg"
+    },
+    {
+      "id": "bg-8",
+      "label": "Background 9",
+      "image": "bg-8.jpg",
+      "thumb": "bg-8-thumb.jpg"
+    },
+    {
+      "id": "bg-9",
+      "label": "Background 10",
+      "image": "bg-9.jpg",
+      "thumb": "bg-9-thumb.jpg"
+    },
+    {
+      "id": "bg-10",
+      "label": "Background 11",
+      "image": "bg-10.jpg",
+      "thumb": "bg-10-thumb.jpg"
+    },
+    {
+      "id": "bg-11",
+      "label": "Background 12",
+      "image": "bg-11.jpg",
+      "thumb": "bg-11-thumb.jpg"
+    },
+    {
+      "id": "bg-12",
+      "label": "Background 13",
+      "image": "bg-12.jpg",
+      "thumb": "bg-12-thumb.jpg"
+    },
+    {
+      "id": "bg-13",
+      "label": "Background 14",
+      "image": "bg-13.jpg",
+      "thumb": "bg-13-thumb.jpg"
+    },
+    {
+      "id": "bg-14",
+      "label": "Background 15",
+      "image": "bg-14.jpg",
+      "thumb": "bg-14-thumb.jpg"
+    },
+    {
+      "id": "bg-15",
+      "label": "Background 16",
+      "image": "bg-15.jpg",
+      "thumb": "bg-15-thumb.jpg"
+    },
+    {
+      "id": "bg-16",
+      "label": "Background 17",
+      "image": "bg-16.jpg",
+      "thumb": "bg-16-thumb.jpg"
+    },
+    {
+      "id": "bg-17",
+      "label": "Background 18",
+      "image": "bg-17.jpg",
+      "thumb": "bg-17-thumb.jpg"
+    },
+    {
+      "id": "bg-18",
+      "label": "Background 19",
+      "image": "bg-18.jpg",
+      "thumb": "bg-18-thumb.jpg"
+    },
+    {
+      "id": "bg-19",
+      "label": "Background 20",
+      "image": "bg-19.jpg",
+      "thumb": "bg-19-thumb.jpg"
+    },
+    {
+      "id": "bg-20",
+      "label": "Background 21",
+      "image": "bg-20.jpg",
+      "thumb": "bg-20-thumb.jpg"
+    },
+    {
+      "id": "bg-21",
+      "label": "Background 22",
+      "image": "bg-21.jpg",
+      "thumb": "bg-21-thumb.jpg"
+    }
+  ]
+}

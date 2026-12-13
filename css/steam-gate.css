@@ -1,0 +1,140 @@
+/* Steam sign-in shown before the console starts (js/steam-gate.js). PS5-style. */
+.steam-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, #232532, #101118 70%, #08080c);
+  color: #e8e8e8;
+  font-family: "SST", "Segoe UI", system-ui, sans-serif;
+  font-weight: 300;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.steam-gate.in {
+  opacity: 1;
+}
+
+.sg-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 40% 70% at 18% 0%, rgba(255, 236, 222, 0.16), transparent 70%);
+  pointer-events: none;
+}
+
+.sg-card {
+  position: relative;
+  width: min(560px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.sg-title {
+  font-size: clamp(28px, 3.2vw, 46px);
+  color: #fff;
+}
+
+.sg-sub {
+  font-size: clamp(14px, 1.2vw, 18px);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 10px;
+}
+
+.sg-note {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 6px;
+}
+
+.sg-error {
+  font-size: 15px;
+  color: #ff8a80;
+}
+
+.sg-btn {
+  width: 100%;
+  max-width: 420px;
+  height: 58px;
+  border: 0;
+  border-radius: 29px;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 400;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  outline: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.sg-btn:focus-visible,
+.sg-btn:hover {
+  box-shadow: 0 0 0 3px #08080c, 0 0 0 5px rgba(255, 255, 255, 0.9);
+  transform: scale(1.02);
+}
+
+.sg-btn svg {
+  width: 28px;
+  height: 28px;
+}
+
+.sg-steam {
+  background: linear-gradient(180deg, #1f2f46, #171a21);
+  color: #fff;
+}
+
+.sg-primary {
+  background: #f2f2f2;
+  color: #111;
+}
+
+.sg-ghost {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.sg-input {
+  width: 100%;
+  max-width: 420px;
+  height: 52px;
+  box-sizing: border-box;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.sg-input:focus {
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.sg-avatar {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
+  display: grid;
+  place-items: center;
+  font-size: 56px;
+  background: linear-gradient(150deg, #3b6cf0, #7b4bd8);
+}
+
+.steam-gate .sg-spinner {
+  width: 4.4rem; height: 4.4rem; margin: 1.6rem auto 2.4rem;
+  border-radius: 50%; border: .45rem solid rgba(255,255,255,.18); border-top-color: #fff;
+  animation: sg-spin 0.9s linear infinite;
+}
+@keyframes sg-spin { to { transform: rotate(360deg); } }

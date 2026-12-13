@@ -1,0 +1,105 @@
+{
+  "generated": "scripts/ps5-themes.js",
+  "themes": {
+    "ps1": {
+      "header": {
+        "file": "ps1-header.png",
+        "w": 192,
+        "h": 60
+      },
+      "top": {
+        "file": "ps1-top.png",
+        "w": 75,
+        "h": 42
+      },
+      "bottom": {
+        "file": "ps1-bottom.png",
+        "w": 192,
+        "h": 66
+      },
+      "preview": {
+        "file": "ps1-preview.png"
+      },
+      "previewList": {
+        "file": "ps1-preview-list.png"
+      }
+    },
+    "ps2": {
+      "header": {
+        "file": "ps2-header.png",
+        "w": 192,
+        "h": 60
+      },
+      "top": {
+        "file": "ps2-top.png",
+        "w": 73.5,
+        "h": 46.5
+      },
+      "bottom": {
+        "file": "ps2-bottom.png",
+        "w": 192,
+        "h": 61.5
+      },
+      "preview": {
+        "file": "ps2-preview.png"
+      },
+      "previewList": {
+        "file": "ps2-preview-list.png"
+      }
+    },
+    "ps3": {
+      "header": {
+        "file": "ps3-header.png",
+        "w": 192,
+        "h": 66
+      },
+      "top": {
+        "file": "ps3-top.png",
+        "w": 60,
+        "h": 24
+      },
+      "bottom": {
+        "file": "ps3-bottom.png",
+        "w": 192,
+        "h": 67.5
+      },
+      "preview": {
+        "file": "ps3-preview.png"
+      },
+      "previewList": {
+        "file": "ps3-preview-list.png"
+      }
+    },
+    "ps4": {
+      "header": {
+        "file": "ps4-header.png",
+        "w": 192,
+        "h": 62.4
+      },
+      "top": {
+        "file": "ps4-top.png",
+        "w": 78.6,
+        "h": 44.4
+      },
+      "bottom": {
+        "file": "ps4-bottom.png",
+        "w": 192,
+        "h": 63.6
+      },
+      "preview": {
+        "file": "ps4-preview.png"
+      },
+      "previewList": {
+        "file": "ps4-preview-list.png"
+      }
+    },
+    "ps5": {
+      "preview": {
+        "file": "ps5-preview.png"
+      },
+      "previewList": {
+        "file": "ps5-preview-list.png"
+      }
+    }
+  }
+}

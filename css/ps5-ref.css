@@ -1,0 +1,94 @@
+/* ------------------------------------------------------------------ */
+/* Ajustes para ficar 1:1 com as capturas de referência da UI da PS5.  */
+/* Carregado depois de todos os outros CSS. 192rem = largura do ecrã.  */
+/* ------------------------------------------------------------------ */
+
+/* Boot: "Press the PS button" ocupa ~27% da largura nas referências. */
+.cb-prompt {
+  font-size: 3rem;
+  line-height: 4.6rem;
+}
+
+/* Boot: logo PlayStation (disco branco, marca preta) sobre as partículas. */
+.cb-logo {
+  position: absolute;
+  left: 50%;
+  top: 49.4%;
+  width: 17.3rem;
+  height: 17.3rem;
+  margin: -8.65rem 0 0 -8.65rem;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  scale: 0.96;
+  transition: opacity 0.9s ease, scale 3s ease-out;
+  pointer-events: none;
+}
+
+.cb-logo svg {
+  width: 72%;
+  height: 72%;
+  fill: currentColor;
+}
+
+.cold-boot.logo .cb-logo {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Home: a PlayStation Store é um tile escuro com o saco azul, não um tile azul. */
+.store-art {
+  background: linear-gradient(160deg, #2a2d35, #15171c);
+}
+
+.tile-art.special svg.ps-store-bag {
+  width: 44%;
+  height: 44%;
+  stroke-width: 0;
+}
+
+/* Home: o título ao lado do tile focado é só o nome (sem selo PS5/PS4/STEAM). */
+.tile-title .fc27-platform,
+.tile-title .bf6-platform,
+.tile-title .rdr2-platform,
+.tile-title .gtavi-platform,
+.tile-title .badge {
+  display: none !important;
+}
+
+/* Definições › System › Appearance: as duas pré-visualizações da opção realçada
+   (posição e tamanho medidos na captura de referência, 192rem = largura). */
+.psel-preview {
+  position: absolute;
+  left: 65.3rem;
+  top: 64.3rem;
+  width: 109.4rem;
+  height: 34.6rem;
+  padding: 3.4rem 3.6rem;
+  display: flex;
+  gap: 2.9rem;
+  background: rgba(255, 255, 255, 0.045);
+  border-radius: 0.6rem;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.2s linear;
+}
+
+.psel-overlay.ready .psel-preview {
+  opacity: 1;
+}
+
+.psel-preview.empty {
+  display: none;
+}
+
+.psel-preview img {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0.3rem;
+}

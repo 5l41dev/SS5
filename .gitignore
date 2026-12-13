@@ -1,0 +1,4 @@
+# Local Steam account, API key and art cache: never commit
+data/
+node_modules/
+dist/
