@@ -178,7 +178,8 @@
       emit('notify',{title:'Library Updated',body:`${games.length} games${diff>0?` · ${diff} new`:''}`,icon:'check',kind:'library'});
       return games.length;},
     async refreshAll(){return api.scan();},async storageInfo(){return {drives:[],games:[],available:false};},
-    async soundPacks(){return [];},async browseSoundPacks(){return {items:[],total:0,available:false};},async achievements(){return null;},
+    async soundPacks(){return [];},async browseSoundPacks(){return {items:[],total:0,available:false};},async achievements(appid,{lang='en',refresh=false}={}){const L={pt:'portuguese','pt-BR':'brazilian',es:'spanish',fr:'french',de:'german',it:'italian',ja:'japanese',ko:'koreana',ru:'russian',pl:'polish',tr:'turkish',zh:'schinese'};const l=L[lang]||L[String(lang).slice(0,2)]||'english';try{return await fetch(`/api/steam/achievements/${appid}?lang=${l}${refresh?'&refresh=1':''}`).then(r=>r.ok?r.json():null);}catch{return null;}},
+    async openGameFolder(id){const appid=steamAppId(id);if(!appid)return false;const r=await fetch(`/api/steam/folder/${appid}`,{method:'POST'}).then(r=>r.json()).catch(()=>({error:'The local server did not answer.'}));if(r.error)notify(r.error);return !r.error;},
     async discordState(){return {status:'disconnected',configured:false,available:false,user:null,conversations:[],error:'Desktop Discord integration is unavailable in the browser.'};},
     async steamFriends(){return {status:'unconfigured',available:false,friends:[],online:0,error:'Desktop Steam integration is unavailable in the browser.'};},
     async updateState(){return {status:'error',error:'Executable updates are unavailable in the browser.'};},async ytdlpState(){return {installed:false,available:false};},

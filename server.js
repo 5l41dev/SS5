@@ -297,6 +297,7 @@ async function localSteam(steamid) {
             complete: (flags & 4) === 4,
             flags,
             sizeOnDisk: Number(st.sizeondisk || 0),
+            dir: st.installdir ? path.join(dir, 'common', st.installdir) : null,
             toDownload: Number(st.bytestodownload || 0),
             downloaded: Number(st.bytesdownloaded || 0),
             toStage: Number(st.bytestostage || 0),
@@ -423,6 +424,74 @@ function imageType(buf) {
 /* ---------------------------------------------------------------- */
 /* Library                                                           */
 /* ---------------------------------------------------------------- */
+
+/* ---------- Achievements: Steam's list, your unlocks and how rare each one is ---------- */
+
+const achCache = new Map(); // `${steamid}|${appid}|${lang}` -> { at, data }
+const xmlText = (s, tag) => {
+  const m = new RegExp(`<${tag}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${tag}>`).exec(s);
+  return m ? m[1].trim() : '';
+};
+async function achievements(appid, lang = 'english', refresh = false) {
+  const account = await activeAccount();
+  const steamid = account && account.steamid;
+  const config = await readJson(configFile(), {});
+  const key = `${steamid}|${appid}|${lang}`;
+  const hit = achCache.get(key);
+  if (hit && !refresh && Date.now() - hit.at < 5 * 60000) return hit.data;
+
+  // How many Steam players have each one (no key needed).
+  const rarity = new Map();
+  try {
+    const r = await request(`https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid=${appid}&format=json`);
+    for (const a of JSON.parse(r.body.toString()).achievementpercentages?.achievements || []) rarity.set(String(a.name).toLowerCase(), Number(a.percent));
+  } catch {}
+
+  let list = [];
+  let known = false;
+  let error = null;
+  if (config.apiKey && steamid) {
+    // With the user's own key: the full list (hidden ones included) and the unlocks.
+    try {
+      const k = encodeURIComponent(config.apiKey);
+      const schema = JSON.parse((await request(`https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/?key=${k}&appid=${appid}&l=${encodeURIComponent(lang)}&format=json`)).body.toString());
+      const defs = schema.game?.availableGameStats?.achievements || [];
+      let mine = new Map();
+      try {
+        const p = JSON.parse((await request(`https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/?key=${k}&steamid=${steamid}&appid=${appid}&format=json`)).body.toString());
+        if (p.playerstats?.success) {
+          known = true;
+          mine = new Map((p.playerstats.achievements || []).map((a) => [a.apiname, a]));
+        }
+      } catch {}
+      list = defs.map((d) => ({
+        id: d.name, name: d.displayName || d.name, desc: d.description || '', icon: d.icon || null, iconGray: d.icongray || null,
+        hidden: !!d.hidden, achieved: !!mine.get(d.name)?.achieved, time: (mine.get(d.name)?.unlocktime || 0) * 1000,
+      }));
+    } catch (e) {
+      error = 'Steam did not answer.';
+    }
+  }
+  if (!list.length && steamid) {
+    // No key: the profile's public achievements page.
+    try {
+      const xml = (await request(`https://steamcommunity.com/profiles/${steamid}/stats/${appid}/achievements/?xml=1&l=${encodeURIComponent(lang)}`)).body.toString();
+      const items = xml.match(/<achievement\b[\s\S]*?<\/achievement>/g) || [];
+      if (items.length) known = true;
+      list = items.map((a) => ({
+        id: xmlText(a, 'apiname'), name: xmlText(a, 'name'), desc: xmlText(a, 'description'),
+        icon: xmlText(a, 'iconClosed') || null, iconGray: xmlText(a, 'iconOpen') || null, hidden: false,
+        achieved: /closed="1"/.test(a), time: Number(xmlText(a, 'unlockTimestamp') || 0) * 1000,
+      }));
+      if (!items.length && /private/i.test(xml)) error = 'Your Steam game details are private. Make them public on Steam, or add a Steam Web API key in Settings › Users and Accounts.';
+    } catch {}
+  }
+  for (const a of list) if (rarity.has(String(a.id).toLowerCase())) a.rarity = rarity.get(String(a.id).toLowerCase());
+  const unlocked = list.filter((a) => a.achieved).length;
+  const data = { appId: String(appid), known, total: list.length, unlocked, percent: list.length ? Math.floor((unlocked / list.length) * 100) : 0, list, error };
+  achCache.set(key, { at: Date.now(), data });
+  return data;
+}
 
 async function ownedGames(steamid, key) {
   if (!steamid || !key) return null;
@@ -689,6 +758,20 @@ async function api(req, res, url) {
   if (m0 && req.method === 'POST') {
     launchSteamUrl(`steam://friends/status/${m0[1]}`);
     return send(res, 200, { status: m0[1] });
+  }
+  m0 = /^\/api\/steam\/achievements\/(\d+)$/.exec(p);
+  if (m0) {
+    const lang = /^[a-z]+$/.test(url.searchParams.get('lang') || '') ? url.searchParams.get('lang') : 'english';
+    return send(res, 200, await achievements(m0[1], lang, url.searchParams.get('refresh') === '1'));
+  }
+  // Open a game's install folder in Explorer.
+  m0 = /^\/api\/steam\/folder\/(\d+)$/.exec(p);
+  if (m0 && req.method === 'POST') {
+    const info = (await localSteam(null)).installed.get(Number(m0[1]));
+    if (!info || !info.dir || !fs.existsSync(info.dir)) return send(res, 404, { error: 'This game is not installed on this PC.' });
+    spawn('explorer', [info.dir], { detached: true, stdio: 'ignore' }).unref();
+    if (WINDOW && WINDOW.minimize) WINDOW.minimize();
+    return send(res, 200, { ok: true });
   }
   if (p === '/api/steam/running') return send(res, 200, { appid: await runningAppId() });
 

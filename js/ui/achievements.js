@@ -183,9 +183,20 @@ export function openAchievements(g) {
       <div class="ach-pct">${known ? `${pct}%` : '–'}</div>
       <div class="ach-bar"><i style="width:${pct}%"></i></div>
       <div class="ach-count">${d && d.total ? escapeHtml(known ? t('{n} of {total} unlocked', { n: d.unlocked, total: d.total }) : t('{total} achievements', { total: d.total })) : ''}</div>
+      ${d && d.total ? (() => {
+        const n = { platinum: known && d.unlocked === d.total ? 1 : 0, gold: 0, silver: 0, bronze: 0 };
+        for (const a of d.list) if (a.achieved) n[grade(a)]++;
+        return `<div class="ach-grades">${['platinum', 'gold', 'silver', 'bronze'].map((k) => `<span class="ach-grade ${k}">${icon('trophy')}<b>${n[k]}</b></span>`).join('')}</div>`;
+      })() : ''}
       ${note ? `<div class="ach-note">${escapeHtml(note)}</div>` : ''}`;
     sortBtn.innerHTML = `${icon('sort')}<span>${escapeHtml(t(SORTS.find((s) => s.value === sort).label))}</span>`;
     sortBtn.style.display = d && d.total ? '' : 'none';
+  }
+
+  // PS5-style trophy grades from how rare each one is on Steam.
+  function grade(a) {
+    if (typeof a.rarity !== 'number') return 'bronze';
+    return a.rarity < 10 ? 'gold' : a.rarity < 35 ? 'silver' : 'bronze';
   }
 
   function row(a) {
@@ -201,7 +212,7 @@ export function openAchievements(g) {
       html: `
         <span class="ach-icon">${src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy">` : icon(secret ? 'eyeOff' : 'trophy')}</span>
         <span class="ach-info"><span class="ach-name">${escapeHtml(name)}</span>${desc ? `<span class="ach-desc">${escapeHtml(desc)}</span>` : ''}</span>
-        <span class="ach-meta"><span class="ach-when">${escapeHtml(when)}</span>${rare ? `<span class="ach-rare" title="${escapeHtml(t('Steam players who have it'))}">${icon('friends')}${rare}</span>` : ''}</span>`,
+        <span class="ach-meta"><span class="ach-grade ${grade(a)}" title="${escapeHtml(t(grade(a)[0].toUpperCase() + grade(a).slice(1)))}">${icon('trophy')}</span><span class="ach-when">${escapeHtml(when)}</span>${rare ? `<span class="ach-rare" title="${escapeHtml(t('Steam players who have it'))}">${icon('friends')}${rare}</span>` : ''}</span>`,
     });
     return el;
   }

@@ -2885,3 +2885,13 @@ html.font-sst .pom-profile .pom-item {
 .tb-icon.menu-src {
   box-shadow: none;
 }
+
+/* Trophy grades (achievements list): colour by rarity, as PS5 trophies. */
+.ach-grade { display: inline-flex; align-items: center; gap: .3em; margin-right: .6em; }
+.ach-grade svg { width: 1.3em; height: 1.3em; }
+.ach-grade.platinum { color: #c9d6e8; }
+.ach-grade.gold { color: #e8c15a; }
+.ach-grade.silver { color: #c0c4cc; }
+.ach-grade.bronze { color: #c98a5a; }
+.ach-row.locked .ach-grade { opacity: .45; }
+.ach-grades { display: flex; gap: 1em; margin-top: .8em; font-size: 1.1em; }

@@ -578,6 +578,7 @@ async function gameOptionsMenu(game, anchor, { extra = [] } = {}) {
       icon: game.favorite ? 'starFill' : 'star',
       run: () => api.updateGame(id, { favorite: !game.favorite }),
     },
+    isInstalled(game) && api.openGameFolder ? { label: 'Open Game Folder', icon: 'folder', run: () => api.openGameFolder(id) } : null,
     { label: 'Change Artwork', icon: 'image', submenu: true, run: () => changeArtwork(game, anchor) },
     { label: 'Theme Music', icon: 'music', hint: themeMusicLabel(game), submenu: true, run: () => chooseThemeMusic(game, anchor) },
   ];
