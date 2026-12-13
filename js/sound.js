@@ -241,10 +241,6 @@ let music = null; // { id, buffer, loop, gain }
 let musicScene = 'home';
 let sceneOwn = false;
 const PS5_MUSIC = 'builtin:ps5-music';
-// SS5's own sounds, synthesised by scripts/make-ss5-sounds.js (sounds/ss5).
-const SS5_PACK = 'builtin:ss5';
-let ss5Meta = null;
-const ss5Sounds = () => (ss5Meta ||= fetch('sounds/ss5/pack.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
 // The PS5's own boot sounds, when this PC has them (sounds/ps5): its cold boot
 // chime and its onboarding track ({ loop, gain, buffer }). Loaded for the boot
 // screens only, let go at Home (the track is large).
@@ -258,11 +254,6 @@ const ps5Fallback = new Map();
 async function loadBuffer(id, file) {
   // A release's copy has the PS5's large sounds as Ogg Opus (pack.json's
   // "encoded": WAV name -> file, scripts/release-assets.js).
-  if (id === SS5_PACK) {
-    const res = await fetch(`sounds/ss5/${file}`);
-    if (!res.ok) throw new Error(file);
-    return ensure().decodeAudioData(await res.arrayBuffer());
-  }
   if (id.startsWith('builtin:')) {
     const m = await ps5Sounds();
     if (m && m.encoded && m.encoded[file]) file = m.encoded[file];
@@ -279,6 +270,7 @@ async function loadBuffer(id, file) {
  * onSounds: called once the sound theme is in, before the music loads.
  */
 export async function setSoundPacks(list, soundId, musicId, onSounds = () => {}) {
+  if (soundId === 'builtin:ss5') soundId = 'builtin:ps5'; // the SS5 theme is gone
   await loadLauncherSounds();
   const find = (id) => (id && list.find((p) => p.id === id)) || null;
   const sp = find(soundId);
@@ -333,41 +325,50 @@ function playBuffer(buffer, gain, delay = 0) {
 
 // The PS5 menu sounds supplied for SS5 (sounds/menu-ps5, sounds/menu-ps5-v2):
 // moving, selecting, going back and the start-up. They play over every sound
-// theme; Settings › Sound › Menu Sounds picks the set.
+// theme; Settings › Sound › Menu Sounds picks the set. The notification sound
+// (sounds/ps5-notification.mp3) plays for every pop-up, whichever set.
 const MENU_SETS = { ps5: 'sounds/menu-ps5', ps5v2: 'sounds/menu-ps5-v2' };
-let menuSet = 'ps5';
-let LAUNCHER_SOUNDS = menuFiles(menuSet);
 function menuFiles(set) {
   const dir = MENU_SETS[set] || MENU_SETS.ps5;
-  return { scroll: `${dir}/Move.wav`, select: `${dir}/Select.wav`, back: `${dir}/Back.wav`, startup: `${dir}/Startup.wav` };
+  return { scroll: `${dir}/Move.wav`, select: `${dir}/Select.wav`, back: `${dir}/Back.wav`, startup: `${dir}/Startup.wav`, notification: 'sounds/ps5-notification.mp3' };
 }
+let menuSet = 'ps5';
+let launcherSounds = new Map();
+let launcherSoundsLoad = null; // { set, promise }
+
+/** Load one set into a map of its own, and use it only if it is still the chosen set. */
+function loadLauncherSounds() {
+  const set = menuSet;
+  if (launcherSoundsLoad && launcherSoundsLoad.set === set) return launcherSoundsLoad.promise;
+  if (launcherSounds.loadedSet === set) return Promise.resolve();
+  const next = new Map();
+  const promise = Promise.all(
+    Object.entries(menuFiles(set)).map(async ([key, url]) => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) return;
+        next.set(key, await ensure().decodeAudioData(await response.arrayBuffer()));
+      } catch {
+        // Keep the built-in sound if a file cannot be loaded.
+      }
+    })
+  ).then(() => {
+    if (menuSet !== set) return; // changed again meanwhile: that load wins
+    next.loadedSet = set;
+    launcherSounds = next;
+  });
+  launcherSoundsLoad = { set, promise: promise.finally(() => { if (launcherSoundsLoad && launcherSoundsLoad.set === set) launcherSoundsLoad = null; }) };
+  return launcherSoundsLoad.promise;
+}
+
+/** The menu sound set in use now (after loading), for Settings and checks. */
+export const menuSoundsLoaded = () => launcherSounds.loadedSet || null;
+
 /** Choose the menu sound set ('ps5' or 'ps5v2'); loads it now. */
 export async function setMenuSounds(set) {
-  if (!MENU_SETS[set] || set === menuSet) return;
+  if (!MENU_SETS[set]) set = 'ps5';
   menuSet = set;
-  LAUNCHER_SOUNDS = menuFiles(set);
-  launcherSounds = new Map();
   await loadLauncherSounds();
-}
-let launcherSounds = new Map();
-let launcherSoundsLoad = null;
-async function loadLauncherSounds() {
-  if (launcherSounds.size === Object.keys(LAUNCHER_SOUNDS).length) return;
-  if (!launcherSoundsLoad) {
-    launcherSoundsLoad = Promise.all(
-      Object.entries(LAUNCHER_SOUNDS).map(async ([key, url]) => {
-        try {
-          const response = await fetch(url);
-          if (!response.ok) return;
-          const buffer = await ensure().decodeAudioData(await response.arrayBuffer());
-          launcherSounds.set(key, buffer);
-        } catch {
-          // Keep the built-in sound if a supplied file cannot be loaded.
-        }
-      })
-    ).finally(() => (launcherSoundsLoad = null));
-  }
-  await launcherSoundsLoad;
 }
 function playLauncherSound(key) {
   const buffer = launcherSounds.get(key);
@@ -494,9 +495,6 @@ const PS5_THEMES = [
 
 /** The installed packs, after the PS5's own when this copy has them. */
 export async function withBuiltinPacks(list) {
-  const own = await ss5Sounds();
-  const ss5 = own ? [{ id: SS5_PACK, name: 'SS5', author: 'SS5', builtin: true, ui: true, files: own.ui, mappings: {} }] : [];
-  list = [...ss5, ...list];
   const m = await ps5Sounds();
   if (!m) return list;
   const files = [...m.ui, ...Object.values(m.boot || {})];

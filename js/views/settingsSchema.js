@@ -941,16 +941,6 @@ export function buildSchema(router) {
           items: () => [
             {
               type: 'choice',
-              key: 'soundPack',
-              label: 'Sound Theme',
-              options: [
-                { value: 'builtin:ps5', label: 'PlayStation 5' },
-                { value: 'builtin:ss5', label: 'SS5' },
-              ],
-              desc: 'PlayStation 5 plays the console’s own menu sounds. SS5 is an alternative set made for SS5.',
-            },
-            {
-              type: 'choice',
               key: 'menuSounds',
               label: 'Menu Sounds',
               options: [
