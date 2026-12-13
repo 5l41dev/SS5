@@ -55,7 +55,7 @@
       const me=settings.profiles.find(p=>p.id===`steam-${steamAccount.steamid}`);
       settings.profileId=me.id;settings.profileName=me.name;settings.avatarImage=me.image;settings.avatar=0;
     }
-    settings.launchAtStartup=!!autostart.on;settings.startInsteadOfSteam=!!autostart.replaceSteam;
+    settings.launchAtStartup=!!autostart.on;settings.startInsteadOfSteam=!!autostart.replaceSteam;settings.steamBackground=!!autostart.steamBackground;settings.psButtonOnly=!!autostart.psButtonOnly;
     pollDownloads();pollRunning();
     info.steam=!!steamAccount;info.autostart=!!autostart.available;
   });
@@ -98,6 +98,10 @@
     async getInfo(){return {...info};},
     async setSettings(patch){await ready;let refused=false;for(const [key,value] of Object.entries(patch||{})){
       if(nativeKeys.has(key)){if(JSON.stringify(value)!==JSON.stringify(defaults[key]))refused=true;continue;}
+      if(key==='steamBackground'||key==='psButtonOnly'){
+        try{const t=await fetch('/api/system/tweaks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({[key]:!!value})}).then(r=>r.json());settings.steamBackground=!!t.steamBackground;settings.psButtonOnly=!!t.psButtonOnly;}catch{}
+        continue;
+      }
       if(key==='startInsteadOfSteam'){
         try{autostart=await fetch('/api/system/autostart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:!!settings.launchAtStartup,replaceSteam:!!value})}).then(r=>r.json());}catch{}
         settings.startInsteadOfSteam=!!autostart.replaceSteam;continue;

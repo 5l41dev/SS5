@@ -911,6 +911,18 @@ export function buildSchema(router) {
             state.settings.launchAtStartup
               ? onOff('startInsteadOfSteam', 'Start SS5 Instead of Steam', 'Steam no longer opens its own window when the PC starts: SS5 opens, and starts Steam quietly in the background. Turn it off to put Steam’s start-up back as it was.')
               : null,
+          ],
+        },
+        {
+          label: 'Tweaks',
+          items: () => [
+            onOff('steamBackground', 'Keep Steam in the Background', 'Steam’s own windows never come to the front: they are hidden as soon as they open. Install, sign-in and purchase windows still pop up so you can confirm them.'),
+            onOff('psButtonOnly', 'PS Button Goes to SS5', 'When Steam answers the PS button with Big Picture, SS5 closes it and comes back to the front itself.'),
+          ],
+        },
+        {
+          label: 'Startup Screens',
+          items: () => [
             onOff('coldBoot', 'Startup Animation', 'Play the particles and light before the welcome screen.'),
             onOff('welcomeScreen', 'Ask Who Is Playing', 'Show the welcome screen with your accounts every time SS5 starts.'),
           ],
