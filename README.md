@@ -40,6 +40,19 @@ To start the Electron app from source after installing dependencies, run `npm st
 
 Open **Settings › User Guide** inside the launcher for setup steps, controls and current limitations. Keep that guide updated whenever a user-visible feature, workflow, shortcut or setting changes.
 
+## Screenshots
+
+These 15-second animated previews are based on the supplied SS5 captures. The account avatar and profile details have been blurred in the affected images.
+
+| Screen | Preview |
+|---|---|
+| Cold boot | ![Cold boot animation](docs/screenshots/boot.gif) |
+| Home screen | ![Home screen with game artwork](docs/screenshots/home.gif) |
+| Game page | ![Game page with Play and activity](docs/screenshots/game-hub.gif) |
+| Game Library | ![Game Library grid](docs/screenshots/library.gif) |
+| Settings menu | ![Settings menu](docs/screenshots/settings.gif) |
+| Welcome | ![Welcome screen with profile details blurred](docs/screenshots/welcome.gif) |
+
 ## Project layout
 
 ```text
