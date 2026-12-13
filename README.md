@@ -35,7 +35,7 @@ To start the Electron app from source after installing dependencies, run `npm st
 - Control Center with game, library, notification, search, sound, screen, settings and power controls.
 - Create menu and Media Gallery for supported screenshots and video captures.
 - Settings for language, font, design, startup, Home, sound, screen size, controllers and storage.
-- Its own interface sounds (the SS5 sound theme, the default), synthesised from scratch by `scripts/make-ss5-sounds.js` into `sounds/ss5/`. Settings › Sound › Sound Theme switches between SS5 and PlayStation 5.
+- The PlayStation 5's own menu sounds by default (`sounds/ps5/`), with SS5's synthesised set (`scripts/make-ss5-sounds.js`, `sounds/ss5/`) as an alternative in Settings › Sound › Sound Theme.
 - Optional integrations and sources that depend on the feature being enabled and its service or device being available.
 
 Open **Settings › User Guide** inside the launcher for setup steps, controls and current limitations. Keep that guide updated whenever a user-visible feature, workflow, shortcut or setting changes.
