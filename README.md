@@ -1,103 +1,135 @@
+<div align="center">
+
 ![SS5](image.png)
 
 # SS5 — Steam Station 5
 
-**Version:** 1.0.0 · **Launcher developers:** 5l41 and Blue Sally
+**A console-style home screen for your Steam library on Windows.**
+Pick up a controller, sit on the couch, and use your PC like a console.
 
-SS5 is a Windows game dashboard with a controller-first interface inspired by console home screens. It brings a Steam library, game pages, store browsing, settings and media features into one app. The frontend is plain JavaScript and CSS; Electron provides the desktop window, and a local Node.js server connects it to Steam and Windows features.
+`v1.0.0` · Windows · Electron + Node.js · by **5l41** and **Blue Sally**
+
+![Home screen](docs/screenshots/home.gif)
+
+</div>
+
+---
+
+## The tour
+
+Every clip is a real 15-second recording of the launcher. Nothing is mocked up.
+
+### Boot
+The start-up animation, left alone for 15 seconds with no input.
+
+![Boot](docs/screenshots/boot.gif)
+
+### Welcome
+Pick who is playing, just like a console profile screen.
+
+![Welcome](docs/screenshots/welcome.gif)
+
+### Home
+Your games in one row, with big artwork and Play one button away.
+
+![Home](docs/screenshots/home.gif)
+
+### Explore
+The Explore cards: greeting, playtime, trophies, storage, friends, recently played, news, today's play, this week's stats and live PC usage.
+
+![Explore](docs/screenshots/explore.gif)
+
+### Control Center
+Press the PS button (or `Ctrl+Alt+Home`) from anywhere for games, notifications, sound, power and more.
+
+![Control Center](docs/screenshots/control-center.gif)
+
+### Game Library
+Your whole collection in a grid, with sorting, filters and favorites.
+
+![Game Library](docs/screenshots/library.gif)
+
+### Settings
+Everything is adjustable: look, sound, startup, notifications, controllers, tweaks and the phone companion.
+
+![Settings](docs/screenshots/settings.gif)
+
+---
+
+## Features
+
+**Console feel**
+- Fully usable with a DualSense or Xbox controller. Mouse cursor and PC tooltips hide until you touch the mouse or keyboard.
+- PS button / `Ctrl+Alt+Home` takes you back to SS5, even while a game runs. Optional tweak stops Steam Big Picture from grabbing the PS button.
+- Games launch without the Steam window popping up. SS5 fades out into the game and shows **Playing** when you come back.
+- Start with Windows, optionally **instead of Steam**. Steam can be kept quietly in the background.
+- PS5-style menu and notification sounds, accent colors, interface size, read aloud, screensaver and break reminders.
+
+**Your games**
+- Steam library with playtime, size on disk, ratings and personal notes per game.
+- Steam achievements shown as trophies with bronze / silver / gold / platinum grades based on global rarity.
+- Price and PC requirements, latest news, community and guides, open game folder, verify files and uninstall.
+- Random game picker, weekly stats, today's playtime and storage overview.
+
+**Social and system**
+- Steam friends with online and in-game alerts, chat and profile shortcuts, and your own online status.
+- Do Not Disturb, sleep / restart / shut down, and a "turn off the PC in…" timer.
+- Controller test, settings backup and restore.
+
+**Phone Companion**
+- A read-only PS5-style page for your phone (home, library, trophies, PC stats) on your home Wi-Fi. Turn it on in **Settings › System › Phone Companion** and open the address it shows. It is protected by a private code and can never launch, change or delete anything.
 
 ## Get started
 
-### Requirements
+**Requirements:** Windows, [Node.js](https://nodejs.org), and Steam.
 
-- Windows
-- Node.js (required to run from source or build the desktop app)
-- Steam for Steam sign-in, library and store functions
-
-### Run in a browser
-
-Double-click `start.bat`. It starts the local server at `http://127.0.0.1:5577/` and opens SS5 in your browser. Close the command window to stop the server.
-
-Alternatively, run `npm install` once and then `npm run serve` from this folder.
-
-### Build the Windows app
-
-Double-click `build.bat`, or run `npm install` followed by `npm run build`. The packaged app is created under `dist/SS5-win32-x64/SS5.exe`. Keep the whole packaged folder together when moving or sharing the build.
-
-To start the Electron app from source after installing dependencies, run `npm start`.
-
-## What’s in SS5
-
-- Home screen with Games and Media tabs, a configurable game row, Explore cards, search and Steam Store access.
-- Game Library with sorting, filtering, game pages, a random installed-game picker and an Add Games menu for folders or game files. Its selected tab and filters are remembered.
-- Steam sign-in, multiple local profiles, library refresh and an optional Steam Web API key.
-- Store browsing, downloads and game launch actions connected to Steam when available.
-- Control Center with game, library, notification, search, sound, screen, settings and power controls. Notifications can be silenced with Do Not Disturb, and game-linked alerts can open their game page.
-- Create menu and Media Gallery for supported screenshots and video captures.
-- Settings for language, font, design, startup, Home, sound, notifications, screen size, controllers and storage.
-- PS5 menu sounds: moving, selecting, going back and the start-up in two sets (`sounds/menu-ps5/`, `sounds/menu-ps5-v2/`, picked in Settings › Sound › Menu Sounds), and the PS5 notification sound for every pop-up (`sounds/ps5-notification.mp3`).
-- Optional integrations and sources that depend on the feature being enabled and its service or device being available.
-
-Open **Settings › User Guide** inside the launcher for setup steps, controls and current limitations. Keep that guide updated whenever a user-visible feature, workflow, shortcut or setting changes.
-
-See [41 launcher feature ideas](docs/feature-ideas.md) for what shipped in the latest polish update and possible directions for later updates.
-
-## Screenshots
-
-These 15-second animated previews are based on the supplied SS5 captures. The account avatar and profile details have been blurred in the affected images.
-
-| Screen | Preview |
+| Want to… | Do this |
 |---|---|
-| Cold boot | ![Cold boot animation](docs/screenshots/boot.gif) |
-| Home screen | ![Home screen with game artwork](docs/screenshots/home.gif) |
-| Game page | ![Game page with Play and activity](docs/screenshots/game-hub.gif) |
-| Game Library | ![Game Library grid](docs/screenshots/library.gif) |
-| Settings menu | ![Settings menu](docs/screenshots/settings.gif) |
-| Welcome | ![Welcome screen with profile details blurred](docs/screenshots/welcome.gif) |
+| Build the app | Double-click `build.bat` → run `dist/SS5-win32-x64/SS5.exe` |
+| Run from source | `npm install` then `npm start` |
+| Try it in a browser | Double-click `start.bat` (opens `http://127.0.0.1:5577/`) |
+
+Keep the whole `dist/SS5-win32-x64/` folder together when moving the build. Open **Settings › User Guide** inside the launcher for controls and setup steps.
+
+## Controls
+
+| Controller | Keyboard | Action |
+|---|---|---|
+| D-pad / stick | Arrow keys | Move |
+| ✕ / A | Enter | Select |
+| ○ / B | Esc / Backspace | Back |
+| PS / Guide | F1 / `Ctrl+Alt+Home` | Control Center / back to SS5 |
+| Options | F2 / O | Game options |
+| L1 / R1 | Q / E | Switch tabs |
+
+## Privacy
+
+SS5 runs a local server on `127.0.0.1`, so it is only reachable from your PC. Settings, profiles and library cache stay on your computer. Steam is contacted only for sign-in, library, store, friends and achievement features. The optional Phone Companion is read-only, only on your local network, and needs its private code. Keep your Steam Web API key private.
 
 ## Project layout
 
 ```text
 SS5/
-├── assets/                 App logo, game artwork and other assets
-├── config/                 Browser-mode defaults and catalog data
-├── css/                    Screen and component styles
-├── data/                   Local runtime settings and cache
-├── docs/
-│   ├── engineering-notes/  Reverse-engineering crawl notes
-│   └── third-party-notices.md
-├── fonts/                  Interface fonts
+├── assets/            Logo and artwork
+├── config/            Browser-mode defaults and catalog data
+├── css/               Styles
+├── docs/              Feature ideas and README recordings
+├── fonts/             Interface fonts
 ├── js/
-│   ├── locales/            Translations
-│   ├── ui/                 Reusable UI controls and components
-│   └── views/              Home, library, settings and other screens
-├── media/                  Themes, boot visuals and manifests
-├── sounds/                 UI sounds and sound themes
-├── dist/                   Packaged Windows builds
-├── electron-main.js        Electron desktop entry point
-├── index.html              Frontend shell
-├── server.js               Local server and Steam API routes
-└── package.json            App metadata and development commands
+│   ├── ui/            Shared components (tiles, dialogs, trophies, Explore)
+│   └── views/         Full screens (home, library, settings, store…)
+├── media/             Themes and boot visuals
+├── phone/             Phone Companion page
+├── sounds/            UI sounds
+├── electron-main.js   Desktop window, PS-button shortcut
+├── server.js          Local server: Steam, Windows and phone routes
+└── package.json
 ```
 
-`data/`, `dist/` and `node_modules/` are local/generated folders. They are not required in source control. A build made with `build.bat` gets a new, empty Electron profile ID and saves its later settings/accounts under `%APPDATA%/SS5-build-profiles/`. This keeps developer accounts out of the build without deleting them. Running Electron from source uses its normal per-user profile; browser mode uses `data/` in this project folder.
-
-## How the app is organized
-
-- `js/app.js` starts the app, registers screens and connects shared input and state.
-- `js/state.js` holds shared app state and the event bus.
-- `js/views/` contains full screens, including the in-app User Guide in `guide.js`.
-- `js/ui/` contains shared tiles, overlays, dialogs, file browser and other components.
-- `js/sound.js` loads and plays UI sounds and music; `js/input.js` handles keyboard and controller input.
-- `server.js` serves the frontend on localhost and handles local Steam integration routes.
-- `electron-main.js` creates the Windows desktop window and opens external links safely.
-
-Keep files in their existing feature folders when adding code. Put browser defaults and static browser config in `config/`, project documentation in `docs/`, reusable interface pieces in `js/ui/`, and full screens in `js/views/`.
-
-## Local data and connected services
-
-SS5’s local server listens on the loopback address, so it is available only on this PC. Preferences, profiles and cached library data are stored locally. Steam receives requests when you sign in or use Steam library and store features. Other integrations contact their service only when you use them. Keep API keys and account credentials private.
+`data/`, `dist/` and `node_modules/` are generated locally and are not in source control.
 
 ## Credits
 
-The SS5 launcher is developed by **5l41** and **Blue Sally**. SS5 is a fan-made project and is not affiliated with Sony Interactive Entertainment or Valve. Steam names, images and game information belong to their respective owners. Third-party source notices are retained in `docs/third-party-notices.md` and in the source files where required.
+Developed by **5l41** and **Blue Sally**. The original UI code comes from **arisqz** (gamesimu.com) under the MIT license.
+
+SS5 is a fan project and is not affiliated with Sony Interactive Entertainment or Valve. Steam names, images and game information belong to their owners.
