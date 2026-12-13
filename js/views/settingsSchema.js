@@ -854,6 +854,18 @@ export function buildSchema(router) {
           label: 'Steam Accounts',
           items: () => [
             { type: 'info', label: 'Signed In As', value: state.settings.profileName || '' },
+            {
+              type: 'choice',
+              key: 'steamStatus',
+              label: 'Online Status',
+              options: [
+                { value: 'online', label: 'Online' },
+                { value: 'away', label: 'Away' },
+                { value: 'invisible', label: 'Invisible' },
+                { value: 'offline', label: 'Offline' },
+              ],
+              desc: 'What your Steam friends see. Steam changes it in the background, without opening its window.',
+            },
             { type: 'action', icon: 'user', label: 'Add Another Account', desc: 'Opens the Steam sign-in. Every account you add gets its own user on the welcome screen.', run: () => { location.href = '/api/steam/login'; } },
             {
               type: 'action',

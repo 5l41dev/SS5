@@ -108,6 +108,9 @@
     async getInfo(){return {...info};},
     async setSettings(patch){await ready;let refused=false;for(const [key,value] of Object.entries(patch||{})){
       if(nativeKeys.has(key)){if(JSON.stringify(value)!==JSON.stringify(defaults[key]))refused=true;continue;}
+      if(key==='steamStatus'&&['online','away','invisible','offline'].includes(value)){
+        try{await steamPost(`/api/steam/status/${value}`);}catch{}
+      }
       if(key==='steamBackground'||key==='psButtonOnly'){
         try{const t=await fetch('/api/system/tweaks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({[key]:!!value})}).then(r=>r.json());settings.steamBackground=!!t.steamBackground;settings.psButtonOnly=!!t.psButtonOnly;}catch{}
         continue;

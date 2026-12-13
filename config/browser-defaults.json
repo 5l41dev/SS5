@@ -39,6 +39,7 @@
   "startInsteadOfSteam": false,
   "steamBackground": false,
   "screensaverMinutes": 5,
+  "steamStatus": "online",
   "breakReminderHours": 0,
   "psButtonOnly": false,
   "coldBoot": true,
