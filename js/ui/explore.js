@@ -21,6 +21,7 @@ import { steam, friendsList, onlineCount, presenceText } from '../steamfriends.j
 import { update } from '../updates.js';
 import { playedTodayMinutes, lastWeek } from '../extras.js';
 import { t } from '../i18n.js';
+import { batteryText } from '../extras2.js';
 
 const RING = 2 * Math.PI * 42; // the battery ring's length (r = 42 in its 100 × 100 box)
 
@@ -52,7 +53,11 @@ export class ExploreHub {
       { id: 'today', col: 4, row: 1, cs: 1, rs: 1, build: () => { const m = playedTodayMinutes(); return `<span class="ex-head">${icon('clock')}<span>${escapeHtml(t('Played Today'))}</span></span><b class="ex-big">${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`}</b>`; }, run: () => host.openView('library', { tab: 'game', sort: 'playtime' }) },
       { id: 'gamenews', col: 4, row: 2, cs: 1, rs: 1, build: () => this.buildGameNews(), run: () => this.newsItem && window.open(this.newsItem.url, '_blank') },
       { id: 'week', col: 5, row: 0, cs: 1, rs: 2, build: () => { const w = lastWeek(); const max = Math.max(60, ...w.map((d) => d.min)); const total = w.reduce((n, d) => n + d.min, 0); return `<span class="ex-head">${icon('calendar')}<span>${escapeHtml(t('This Week'))}</span></span><b class="ex-big">${total >= 60 ? `${Math.floor(total / 60)} h ${total % 60} min` : `${total} min`}</b><span class="ex-week">${w.map((d) => `<span><i style="height:${Math.round((d.min / max) * 100)}%"></i><small>${escapeHtml(d.day)}</small></span>`).join('')}</span>`; }, run: () => host.openView('library', { tab: 'game', sort: 'playtime' }) },
-      { id: 'pc', col: 5, row: 2, cs: 1, rs: 1, build: () => { const u = this.usage; return `<span class="ex-head">${icon('system')}<span>${escapeHtml(t('This PC'))}</span></span>${u ? `<span>CPU ${u.cpu ?? '—'}%</span><span>RAM ${(u.ramUsed / 1073741824).toFixed(1)} / ${Math.round(u.ramTotal / 1073741824)} GB</span>` : `<span class="ex-dim">…</span>`}`; }, run: () => host.openView('settings', { category: 'storage' }) },
+      { id: 'pc', col: 5, row: 2, cs: 1, rs: 1, build: () => { const u = this.usage; return `<span class="ex-head">${icon('system')}<span>${escapeHtml(t('This PC'))}</span></span>${u ? `<span>CPU ${u.cpu ?? '—'}%</span><span>RAM ${(u.ramUsed / 1073741824).toFixed(1)} / ${Math.round(u.ramTotal / 1073741824)} GB</span>${u.uptime ? `<span class="ex-dim">${escapeHtml(t('On for'))} ${Math.floor(u.uptime / 86400) ? `${Math.floor(u.uptime / 86400)} d ` : ''}${Math.floor((u.uptime % 86400) / 3600)} h ${Math.floor((u.uptime % 3600) / 60)} min</span>` : ''}${batteryText()}` : `<span class="ex-dim">…</span>`}`; }, run: () => host.openView('settings', { category: 'storage' }) },
+      // Ideas 14–16: your library in numbers, the most played and a game you have not tried yet.
+      { id: 'libstats', col: 6, row: 0, cs: 1, rs: 1, build: () => { const g = state.games.filter((x) => !x.hidden); const inst = g.filter((x) => x.installed !== false).length; const hrs = Math.round(g.reduce((n, x) => n + (playtimeOf(x) || 0), 0) / 60); return `<span class="ex-head">${icon('library')}<span>${escapeHtml(t('Your Library'))}</span></span><b class="ex-big">${g.length} ${escapeHtml(t('games'))}</b><span>${inst} ${escapeHtml(t('installed'))} · ${hrs} h ${escapeHtml(t('played'))}</span>`; }, run: () => host.openView('library') },
+      { id: 'top', col: 6, row: 1, cs: 1, rs: 1, build: () => { const top = state.games.filter((x) => !x.hidden && playtimeOf(x) > 0).sort((a, b) => playtimeOf(b) - playtimeOf(a)).slice(0, 5); this.topGame = top[0]; return `<span class="ex-head">${icon('trophy')}<span>${escapeHtml(t('Most Played'))}</span></span>${top.length ? `<ol class="ex-top">${top.map((x) => `<li><span>${escapeHtml(x.name)}</span><small>${playtimeOf(x) >= 60 ? `${Math.round(playtimeOf(x) / 60)} h` : `${Math.round(playtimeOf(x))} min`}</small></li>`).join('')}</ol>` : `<span class="ex-dim">${escapeHtml(t('Play something first.'))}</span>`}`; }, run: () => this.topGame && host.focusGame(this.topGame.id) },
+      { id: 'backlog', col: 6, row: 2, cs: 1, rs: 1, build: () => { const pool = state.games.filter((x) => !x.hidden && x.installed !== false && !(playtimeOf(x) > 0)); if (!this.backlogGame || !pool.includes(this.backlogGame)) this.backlogGame = pool[Math.floor(Math.random() * pool.length)] || null; const b = this.backlogGame; return `<span class="ex-head">${icon('sparkle')}<span>${escapeHtml(t('Never Played'))}</span></span>${b ? `<b>${escapeHtml(b.name)}</b><span class="ex-dim">${escapeHtml(t('Installed and waiting for you'))}</span>` : `<span class="ex-dim">${escapeHtml(t('You have tried every installed game.'))}</span>`}`; }, run: () => this.backlogGame && host.focusGame(this.backlogGame.id) },
       { id: 'surprise', col: 4, row: 0, cs: 1, rs: 1, build: () => `<span class="ex-head">${icon('play')}<span>${escapeHtml(t('Surprise Me'))}</span></span><span class="ex-dim">${escapeHtml(t('Can’t decide? Pick an installed game at random.'))}</span>`, run: () => {
         const pool = state.games.filter((g) => g.installed !== false && !g.hidden);
         const g = pool[Math.floor(Math.random() * pool.length)];
@@ -121,10 +126,13 @@ export class ExploreHub {
   }
 
   paintWelcome() {
-    const name = state.settings.profileName || '';
+    const name = (state.settings.nickname || '').trim() || state.settings.profileName || '';
     // The greeting follows the time of day.
     const hr = new Date().getHours();
-    const part = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    const d = new Date();
+    const md = `${d.getMonth() + 1}-${d.getDate()}`;
+    // Idea 20: special days get their own greeting.
+    const part = md === '1-1' ? 'Happy New Year' : md === '12-24' || md === '12-25' ? 'Merry Christmas' : md === '12-31' ? 'Happy New Year’s Eve' : md === '10-31' ? 'Happy Halloween' : hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
     this.welcome.textContent = name ? t(`${part}, {name}`, { name }) : t(part);
   }
 

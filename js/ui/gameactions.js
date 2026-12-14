@@ -586,6 +586,7 @@ async function gameOptionsMenu(game, anchor, { extra = [] } = {}) {
     // Steam's tools and pages for the game (ideas 27, 29, 30, 37, 42).
     api.gameNews && steamAppOf(game) ? { label: 'Latest News', icon: 'messages', submenu: true, run: () => gameNewsMenu(game, anchor) } : null,
     steamAppOf(game) ? { label: 'Community and Guides', icon: 'globe', submenu: true, run: () => communityMenu(game, anchor) } : null,
+    steamAppOf(game) ? { label: 'Copy Store Link', icon: 'link', run: async () => { try { await navigator.clipboard.writeText(`https://store.steampowered.com/app/${steamAppOf(game)}/`); pushNotification({ title: 'Link copied', body: game.name, icon: 'check' }); } catch { pushNotification({ title: 'Could not copy the link', icon: 'info' }); } } } : null,
     api.verifyGame && steamAppOf(game) ? { label: 'Verify Game Files', icon: 'check', run: () => api.verifyGame(id) } : null,
     api.uninstallGame && steamAppOf(game) ? { label: 'Uninstall', icon: 'trash', hint: game.sizeOnDisk ? fmtBytes(game.sizeOnDisk) : '', danger: true, run: async () => { if (await confirmDialog({ title: t('Uninstall {name}?', { name: game.name }), message: game.sizeOnDisk ? t('This frees {size}. Steam asks you to confirm.', { size: fmtBytes(game.sizeOnDisk) }) : 'Steam asks you to confirm.', confirmLabel: 'Uninstall', danger: true })) api.uninstallGame(id); } } : null,
     { label: 'Change Artwork', icon: 'image', submenu: true, run: () => changeArtwork(game, anchor) },
@@ -877,6 +878,9 @@ async function communityMenu(game, anchor) {
     { value: `https://steamcommunity.com/app/${id}/guides/`, label: 'Guides', icon: 'info' },
     { value: `https://steamcommunity.com/app/${id}/discussions/`, label: 'Discussions', icon: 'chat' },
     { value: `https://store.steampowered.com/app/${id}`, label: 'Store Page', icon: 'bag' },
+    { value: `https://steamdb.info/app/${id}/`, label: 'SteamDB (Prices and Players)', icon: 'sliders' },
+    { value: `https://howlongtobeat.com/?q=${encodeURIComponent(game.name)}`, label: 'How Long to Beat', icon: 'clock' },
+    { value: `https://www.pcgamingwiki.com/api/appid.php?appid=${id}`, label: 'PCGamingWiki (Fixes and Settings)', icon: 'settings' },
   ];
   const choice = await optionsMenu({ title: game.name, anchor, items: pages });
   if (choice) openWeb(choice.value);

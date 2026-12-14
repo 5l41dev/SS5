@@ -70,7 +70,6 @@
   "menuSounds": "ps5",
   "musicPack": "builtin:ps5-music",
   "notifPopups": true,
-  "doNotDisturb": false,
   "notifPreview": true,
   "notifSounds": true,
   "notifDuration": "default",
@@ -112,5 +111,12 @@
   "debugHud": false,
   "debugTrace": false,
   "introSeen": 0,
-  "notesSeen": "2.0.0"
+  "notesSeen": "2.0.0",
+  "nightLight": "off",
+  "colorFilter": "off",
+  "highContrast": false,
+  "nickname": "",
+  "bedtimeHour": 0,
+  "dailyLimitMinutes": 0,
+  "sessionSummary": true
 }

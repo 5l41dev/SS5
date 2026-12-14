@@ -2,6 +2,7 @@ import { $, h, sleep } from './util.js';
 import { state, on, emit, loadState, api, pushNotification, setSetting } from './state.js';
 import { attachBrowserGames, browserGameConsumes } from './browser-games.js';
 import { initExtras, consumeAction } from './extras.js';
+import './extras2.js';
 import { setHandler, externalAction, externalStick, setGamepadPolling, setGamepadProbe, useGamepadApi } from './input.js';
 import { sfx, configureSound, setAmbient, setMusicScene, ps5BootMusic, ps5ChimeReady, fadeOutMusic, unlockAudio, resetAudio, setSoundPacks, withBuiltinPacks, setMenuSounds } from './sound.js';
 import { themeActive, setThemeConditions } from './thememusic.js';
@@ -327,6 +328,7 @@ async function main() {
   router.register(new StoreAppView(router));
   // A Steam game's page in the store (Options › View in Steam Store).
   on('open-store', (p) => p && p.appid && router.open('storeapp', { appid: String(p.appid) }));
+  on('open-view', (p) => p && p.name && router.views[p.name] && router.open(p.name, p.params || {}));
   quick = new QuickMenu(router);
   router.quick = quick;
   attachBrowserGames(router, quick);

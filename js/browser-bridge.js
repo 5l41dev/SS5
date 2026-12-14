@@ -31,7 +31,8 @@
   const steamMe=fetch('/api/steam/me').then(r=>r.ok?r.json():{}).then(r=>{steamAccounts=Array.isArray(r.accounts)?r.accounts:[];return (steamAccount=r.account||null);}).catch(()=>null);
   const autostartReady=fetch('/api/system/autostart').then(r=>r.ok?r.json():null).then(r=>{if(r)autostart=r;}).catch(()=>{});
   const steamPic=a=>typeof a.avatar==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(a.avatar)?a.avatar:null;
-  const steamProfiles=()=>steamAccounts.map(a=>({id:`steam-${a.steamid}`,name:a.name,avatar:0,image:steamPic(a),steam:true}));
+  const profileOvr=()=>{try{return JSON.parse(localStorage.getItem('ss5-profile-overrides')||'{}');}catch{return {};}};
+  const steamProfiles=()=>{const o=profileOvr();return steamAccounts.map(a=>{const x=o[`steam-${a.steamid}`]||{};return {id:`steam-${a.steamid}`,name:x.name||a.name,avatar:0,image:x.image||steamPic(a),steam:true};});};
   const steamAppId=id=>(/^steam-(\d+)$/.exec(String(id))||[])[1]||null;
   const steamPost=url=>fetch(url,{method:'POST'}).then(r=>{if(!r.ok)throw new Error('The local server refused the request.');return r.json();});
   const ready=Promise.all([fetch('config/browser-defaults.json').then(r=>r.json()),steamLibrary(),steamMe,autostartReady]).then(([d,g])=>{

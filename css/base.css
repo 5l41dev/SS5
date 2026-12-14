@@ -1224,3 +1224,21 @@ body.reduce-motion .pulse > i::after {
 .ex-week span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: .3rem; }
 .ex-week i { display: block; width: 100%; min-height: .2rem; border-radius: .3rem; background: var(--blue); }
 .ex-week small { font-size: .75em; opacity: .6; }
+
+/* Night light, reduce motion, shortcut sheet, confetti, Explore extras */
+.ss5-night { position: fixed; inset: 0; pointer-events: none; z-index: 2147483600; background: #ff8a1e; mix-blend-mode: multiply; opacity: 0; transition: opacity 1.5s ease; }
+.ss5-night.on { opacity: .22; }
+.ss5-reduce-motion *, .ss5-reduce-motion *::before, .ss5-reduce-motion *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+.ss5-high-contrast .focused { outline: 3px solid #fff !important; outline-offset: 2px; }
+.ss5-keys { position: fixed; inset: 0; z-index: 2147482500; background: rgba(0, 0, 0, .8); display: grid; place-items: center; color: #fff; }
+.ss5-keys .k-box { background: #1b1d24; border-radius: 16px; padding: 2rem 2.6rem; min-width: 30rem; }
+.ss5-keys h2 { margin: 0 0 1rem; font-weight: 500; }
+.ss5-keys .k-box > div { display: flex; justify-content: space-between; gap: 2rem; padding: .45rem 0; border-bottom: 1px solid #ffffff14; }
+.ss5-keys kbd { font-family: inherit; background: #ffffff1a; border-radius: 6px; padding: .1rem .55rem; }
+.ss5-keys p { opacity: .6; margin: 1rem 0 0; font-size: .9em; }
+.ss5-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 2147483500; overflow: hidden; }
+.ss5-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: ss5-fall linear forwards; }
+@keyframes ss5-fall { to { transform: translateY(110vh) rotate(720deg); } }
+.ex-top { margin: .2rem 0 0; padding: 0 0 0 1.1em; font-size: .85em; display: flex; flex-direction: column; gap: .15rem; }
+.ex-top li span { display: inline-block; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.ex-top li small { float: right; opacity: .6; }

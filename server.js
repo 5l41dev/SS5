@@ -519,7 +519,7 @@ function usage() {
   const t = os.cpus().reduce((a, c) => { for (const k in c.times) a[k === 'idle' ? 'idle' : 'busy'] += c.times[k]; return a; }, { idle: 0, busy: 0 });
   const cpu = cpuPrev ? Math.round((100 * (t.busy - cpuPrev.busy)) / Math.max(1, t.busy - cpuPrev.busy + t.idle - cpuPrev.idle)) : null;
   cpuPrev = t;
-  return { cpu, ramUsed: os.totalmem() - os.freemem(), ramTotal: os.totalmem() };
+  return { cpu, ramUsed: os.totalmem() - os.freemem(), ramTotal: os.totalmem(), uptime: Math.round(os.uptime()) };
 }
 let specs = null;
 async function pcSpecs() {

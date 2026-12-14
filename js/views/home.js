@@ -715,7 +715,9 @@ export class HomeView {
       // Launcher). Its Online Status and Trophies have nothing to show here;
       // the launcher's own window options sit before the last one.
       items: [
-        { label: 'Profile', icon: 'psUser', run: () => this.router.open('settings', { category: 'users' }) },
+        { label: 'View Profile', icon: 'psUser', run: () => import('../ui/profileview.js').then((m) => m.openProfile()) },
+        { label: 'Edit Profile', icon: 'edit', run: () => import('../ui/profileview.js').then(async (m) => { const p = (await import('../profiles.js')); const me = p.profiles().find((x) => x.id === p.activeProfileId()); if (me) m.editProfile(me, this.profileBtn); }) },
+        { label: 'Profile Settings', icon: 'settings', run: () => this.router.open('settings', { category: 'users' }) },
         { label: 'Switch User', icon: 'user', run: () => emit('switch-user') },
         { label: state.window.fullscreen ? 'Switch to Window' : 'Switch to Full Screen', icon: state.window.fullscreen ? 'windowed' : 'maximize', run: () => api.windowAction('toggleFullscreen') },
         { label: 'Minimize Launcher', icon: 'minimize', run: () => api.windowAction('minimize') },

@@ -1,5 +1,6 @@
 // Declarative settings tree: categories → sections → items.
 
+import { toggleShortcuts } from '../extras2.js';
 import { api, state, refreshInfo, pushNotification, setSetting, isInstalled } from '../state.js';
 import { fmtBytes, escapeHtml } from '../util.js';
 import { confirmDialog, optionsMenu, infoDialog, textDialog } from '../ui/dialogs.js';
@@ -855,6 +856,8 @@ export function buildSchema(router) {
           label: 'Steam Accounts',
           items: () => [
             { type: 'info', label: 'Signed In As', value: state.settings.profileName || '' },
+            { type: 'action', icon: 'user', label: 'View Profile', desc: 'Your trophies, most played games, games and friends, as on a PS5.', run: () => import('../ui/profileview.js').then((m) => m.openProfile()) },
+            { type: 'action', icon: 'edit', label: 'Edit Profile', desc: 'Change your name, picture and About Me in SS5. Steam keeps its own.', run: () => import('../ui/profileview.js').then(async (m) => { const p = await import('../profiles.js'); const me = p.profiles().find((x) => x.id === p.activeProfileId()); if (me) m.editProfile(me); }) },
             {
               type: 'choice',
               key: 'steamStatus',
@@ -880,7 +883,7 @@ export function buildSchema(router) {
                 location.href = '/';
               },
             },
-            { type: 'note', label: 'Your name and picture always match your Steam profile. To switch accounts, go back to the welcome screen from the Power menu.' },
+            { type: 'note', label: 'Your name and picture come from Steam unless you change them with Edit Profile. To switch accounts, go back to the welcome screen from the Power menu.' },
           ],
         },
         {
@@ -936,6 +939,19 @@ export function buildSchema(router) {
             { type: 'choice', key: 'textSize', label: 'Interface Size', options: [{ value: 1, label: 'Standard' }, { value: 1.1, label: 'Large' }, { value: 1.2, label: 'Extra Large' }], desc: 'Makes the whole interface bigger: text, tiles and menus.' },
             onOff('readAloud', 'Read Aloud', 'SS5 says the name of what you select, with Windows’ voice.'),
             { type: 'choice', key: 'breakReminderHours', label: 'Break Reminder', options: [{ value: 0, label: 'Off' }, { value: 1, label: 'Every hour' }, { value: 2, label: 'Every 2 hours' }, { value: 3, label: 'Every 3 hours' }], desc: 'A notification suggests a break after you play this long.' },
+          ],
+        },
+        {
+          label: 'Comfort and Accessibility',
+          items: () => [
+            { type: 'choice', key: 'nightLight', label: 'Night Light', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }, { value: 'auto', label: 'From 21:00 to 7:00' }], desc: 'Warmer colors that are easier on the eyes at night.' },
+            { type: 'choice', key: 'colorFilter', label: 'Color Filter', options: [{ value: 'off', label: 'Off' }, { value: 'grayscale', label: 'Grayscale' }, { value: 'protanopia', label: 'Red-Weak (Protanopia)' }, { value: 'deuteranopia', label: 'Green-Weak (Deuteranopia)' }, { value: 'tritanopia', label: 'Blue-Weak (Tritanopia)' }], desc: 'Changes the colors of SS5 to suit how you see them.' },
+            onOff('reduceMotion', 'Reduce Motion', 'Turns off animations and slides.'),
+            onOff('highContrast', 'High Contrast', 'Stronger colors and a clear outline on what you select.'),
+            { type: 'choice', key: 'bedtimeHour', label: 'Bedtime Reminder', options: [{ value: 0, label: 'Off' }, { value: 22, label: '22:00' }, { value: 23, label: '23:00' }, { value: 24, label: 'Midnight' }, { value: 1, label: '1:00' }], desc: 'A notification at this time to remind you it is late.' },
+            { type: 'choice', key: 'dailyLimitMinutes', label: 'Daily Play Limit', options: [{ value: 0, label: 'Off' }, { value: 60, label: '1 hour' }, { value: 120, label: '2 hours' }, { value: 180, label: '3 hours' }, { value: 240, label: '4 hours' }], desc: 'A notification once you have played this long today.' },
+            onOff('sessionSummary', 'Play Session Summary', 'When a game closes, a notification says how long you played.'),
+            { type: 'action', icon: 'keyboard', label: 'Keyboard Shortcuts', desc: 'Shows every shortcut. You can also press ? anywhere.', run: () => toggleShortcuts() },
           ],
         },
         {

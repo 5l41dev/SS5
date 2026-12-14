@@ -359,6 +359,7 @@ class Welcome {
         title: p.name,
         anchor,
         items: [
+          { label: 'Edit Profile', icon: 'edit', submenu: true, run: () => import('../ui/profileview.js').then((m) => m.editProfile(p, anchor)) },
           {
             label: 'Remove from SS5',
             icon: 'trash',
