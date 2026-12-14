@@ -3105,3 +3105,4 @@ body.pf-back #views {
 .pf-pic > b { font-size: 4rem; font-weight: 300; }
 .pf-pic .pf-pop-hints { align-self: stretch; }
 .pf-dimsep { font-style: normal; opacity: 0.5; margin: 0 0.6rem; }
+.pf-sub .pf-online { opacity: 0.6; }

@@ -217,7 +217,7 @@ export function openProfile(startTab = 0) {
     bg.classList.toggle('none', !url);
     const st = currentStatus();
     head.innerHTML = `<div class="pf-avwrap fx">${avatarHtml('pf-av', p)}${statusDot(st, 'pf-dot')}</div>
-      <div class="pf-names"><h1>${escapeHtml(p.name)}</h1><div class="pf-sub"><em>${escapeHtml(state.settings.profileName || p.name)}</em><span class="pf-sep"></span>${st === 'invisible' ? `<span>${escapeHtml(t('Appearing offline'))}</span>` : `${SVG.console}<span>${playing ? `${escapeHtml(t('Playing'))} <b class="pf-playing">${escapeHtml(playing.name)}</b>` : escapeHtml(t(st === 'busy' ? 'Busy' : 'Online on SS5'))}</span>`}</div></div>`;
+      <div class="pf-names"><h1>${escapeHtml(p.name)}</h1><div class="pf-sub"><em>${escapeHtml(state.settings.profileName || p.name)}</em><span class="pf-sep"></span>${st === 'invisible' ? `<span class="pf-online">${escapeHtml(t('Appearing offline'))}</span>` : `${SVG.console}<span class="pf-online">${playing ? `${escapeHtml(t('Playing'))} <b class="pf-playing">${escapeHtml(playing.name)}</b>` : escapeHtml(t(st === 'busy' ? 'Busy' : 'Online on SS5'))}</span>`}</div></div>`;
     el.querySelector('.pf-about-text')?.replaceChildren(document.createTextNode(about || t('Add a few words about you with Edit Profile.')));
   }
 
