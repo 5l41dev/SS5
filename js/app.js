@@ -329,6 +329,7 @@ async function main() {
   // A Steam game's page in the store (Options › View in Steam Store).
   on('open-store', (p) => p && p.appid && router.open('storeapp', { appid: String(p.appid) }));
   on('open-view', (p) => p && p.name && router.views[p.name] && router.open(p.name, p.params || {}));
+on('open-quick', (p) => router.quick && router.quick.openTo(p.id, p.tab || null));
   quick = new QuickMenu(router);
   router.quick = quick;
   attachBrowserGames(router, quick);

@@ -1722,7 +1722,7 @@ export class QuickMenu {
   /** All your friends, big, as the PS5's full-screen Game Base (your profile's Friends tab). */
   allFriends() {
     this.close();
-    import('../ui/profileview.js').then((m) => m.openProfile(2));
+    import('../ui/gamebase.js').then((m) => m.openGameBase(1));
   }
 
   /** The Friends tab's Options (PS5): how to sort them, all of them big, and Steam's own list. */

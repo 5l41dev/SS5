@@ -3126,3 +3126,51 @@ body.pf-back #views {
 .pf-st { width: 2.2rem; height: 2.2rem; border: 0; right: 0.7rem; bottom: 0.9rem; }
 .pf-friend small svg, .pf-friend small .pf-console { width: 1.9rem; height: 1.9rem; object-fit: contain; opacity: 0.7; }
 .pf-friend { background: rgba(44, 43, 50, 0.62); }
+
+/* ---------- The Game Base, full screen (measured from a PS5 capture: 1rem = 10px at 1080p) ---------- */
+.gbx-screen {
+  background: radial-gradient(70rem 50rem at 22% -6%, rgba(255, 255, 255, 0.13), transparent 70%), linear-gradient(180deg, #1d1f26, #262830 60%, #2c2e37);
+  color: #fff; overflow: hidden;
+}
+.gbx-stage { position: absolute; left: 50%; top: 50%; width: 192rem; height: 108rem; transform: translate(-50%, -50%); }
+.gbx-title { position: absolute; left: 9.6rem; top: 7.6rem; margin: 0; font-size: 4.6rem; font-weight: 300; line-height: 1; }
+.gbx-tabs { position: absolute; left: 14.2rem; top: 16.5rem; display: flex; gap: 0.8rem; }
+.gbx-tab { --fx-r: 0.4rem; position: relative; height: 8.1rem; padding: 0 3.3rem; border: 0.25rem solid transparent; border-radius: 0.4rem; background: none; color: #fff; font: inherit; font-size: 3rem; font-weight: 300; cursor: pointer; }
+.gbx-tab.on { border-color: #fffc; background: rgba(255, 255, 255, 0.1); }
+.gbx-badge { position: absolute; right: 0.6rem; top: 0.9rem; display: flex; align-items: center; gap: 0.6rem; font-size: 2.2rem; font-weight: 400; line-height: 1; }
+.gbx-dot { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #2fcf8b; }
+.gbx-tools { position: absolute; right: 17.2rem; top: 17rem; display: flex; align-items: center; gap: 1.6rem; }
+.gbx-create { --fx-r: 4rem; position: relative; height: 7.3rem; padding: 0 2.8rem; border: 0; border-radius: 4rem; background: rgba(255, 255, 255, 0.13); color: #fff; font: inherit; font-size: 2.95rem; font-weight: 500; cursor: pointer; }
+.gbx-tri { position: absolute; right: 0.4rem; top: -0.6rem; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; }
+.gbx-tri svg, .gbx-tri img { width: 100%; height: 100%; }
+.gbx-set, .gbx-sort { --fx-r: 50%; width: 7.2rem; height: 7.2rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.13); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.gbx-set svg, .gbx-sort svg { width: 3.6rem; height: 3.6rem; }
+.gbx-set svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.gbx-sort { position: absolute; left: 5.4rem; top: 35.5rem; opacity: 0; pointer-events: none; }
+.gbx-friends .gbx-sort { opacity: 1; pointer-events: auto; }
+.gbx-head { position: absolute; left: 17.4rem; right: 17.1rem; top: 29.3rem; display: flex; justify-content: space-between; font-size: 2.4rem; font-weight: 300; color: #fffe; }
+.gbx-body { position: absolute; left: 17.4rem; right: 17.1rem; top: 34.8rem; bottom: 0; overflow: hidden auto; scrollbar-width: none; padding-bottom: 6rem; }
+.gbx-grid { display: grid; grid-template-columns: repeat(4, 36.9rem); gap: 3.3rem; }
+.gbx-card { --fx-r: 0.4rem; position: relative; height: 34.2rem; border-radius: 0.4rem; background: rgba(42, 41, 47, 0.6); display: flex; flex-direction: column; justify-content: flex-end; gap: 0.7rem; padding: 0 1.65rem 2.3rem; box-sizing: border-box; cursor: pointer; }
+.gbx-pic { position: absolute; left: 50%; top: 3.15rem; transform: translateX(-50%); }
+.gbx-pic img, .gbx-noface { display: block; width: 15.9rem; height: 15.9rem; border-radius: 50%; object-fit: cover; background: #b9bcc4; }
+.gbx-st { position: absolute; right: 0.6rem; bottom: 0.9rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #2fcf8b; }
+.gbx-card b { font-size: 2.2rem; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gbx-card small { display: flex; align-items: center; gap: 0.8rem; font-size: 1.9rem; color: #fffb; white-space: nowrap; overflow: hidden; }
+.gbx-card small span { overflow: hidden; text-overflow: ellipsis; }
+.gbx-console { flex: none; width: 1.9rem; height: 1.9rem; object-fit: contain; opacity: 0.7; filter: grayscale(1); }
+.gbx-empty { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; padding-top: 14rem; text-align: center; }
+.gbx-empty h3 { margin: 0; font-size: 3.4rem; font-weight: 300; }
+.gbx-empty p { margin: 0; font-size: 2.2rem; color: #fffa; }
+.gbx-btn { --fx-r: 4rem; margin-top: 2rem; height: 7rem; padding: 0 4rem; border: 0; border-radius: 4rem; background: rgba(255, 255, 255, 0.13); color: #fff; font: inherit; font-size: 2.6rem; display: flex; align-items: center; gap: 1.4rem; cursor: pointer; }
+.gbx-btn svg { width: 3rem; height: 3rem; fill: none; stroke: currentColor; stroke-width: 2; }
+.gbx-hints { position: absolute; right: 2.2rem; bottom: 3.2rem; height: 4.1rem; padding: 0 1.2rem; display: flex; align-items: center; border-radius: 0.6rem; background: #000000c4; font-size: 2.2rem; }
+.gbx-enter { animation: pfUp 0.42s var(--zoom-in-ease, ease) both; }
+.gbx-swap { animation: pfSwap 0.3s ease both; }
+/* Tabs as the PS5's: 2.85rem in at each side, the online count raised inside the box after the name. */
+.gbx-tabs { gap: 0.9rem; left: 15.1rem; }
+.gbx-tab { display: inline-flex; align-items: center; padding: 0 2.85rem; }
+.gbx-badge { position: static; margin-left: 1.1rem; transform: translateY(-1.6rem); }
+.gbx-badge:empty { display: none; }
+.gbx-tabs { left: 14.2rem; }
+.gbx-badge { margin-left: 1.5rem; font-size: 2.4rem; font-weight: 500; transform: translateY(-1.2rem); }
