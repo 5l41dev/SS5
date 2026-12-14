@@ -3094,3 +3094,14 @@ body.pf-back #views {
 .pom-dot { margin-right: 2.4rem; }
 .tb-online.st-busy { background: #f59f22; }
 .tb-online.st-invisible { background: transparent; box-shadow: none; border: 0.2rem dotted #fff; box-sizing: border-box; }
+
+/* Profile extras: the game you're playing, your picture big, friends online first. */
+.pf-playing { font-weight: 500; }
+.pf-avwrap.fx { --fx-r: 50%; border-radius: 50%; cursor: pointer; }
+.pf-pic { width: auto; min-width: 60rem; align-items: center; text-align: center; padding: 5rem 6rem 3.4rem; }
+.pf-pic-img .pf-bigav { width: 44rem !important; height: 44rem !important; min-width: 0 !important; border-radius: 50%; overflow: hidden; font-size: 1rem; }
+.pf-pic-img .pf-bigav .av-img { width: 100%; height: 100%; object-fit: cover; }
+.pf-pic-img .pf-bigav .av-initial { font-size: 18rem; }
+.pf-pic > b { font-size: 4rem; font-weight: 300; }
+.pf-pic .pf-pop-hints { align-self: stretch; }
+.pf-dimsep { font-style: normal; opacity: 0.5; margin: 0 0.6rem; }

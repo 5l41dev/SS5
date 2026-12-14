@@ -109,6 +109,10 @@ export function toast({
   complete = false,
   duringSetup = false,
 }) {
+  // Busy is the PS5's Do Not Disturb: friends' and party pop-ups wait, the rest come silent.
+  const dnd = state.settings.steamStatus === 'busy' || state.settings.steamStatus === 'away';
+  if (dnd && !error && (kind === 'discord' || kind === 'party' || kind === 'trophy')) return h('div', {});
+  if (dnd) sound = false;
   if (!preview) body = '';
   art = art || gameArt(gameId);
   // Which line is the message (white) and which the grey one, and where.

@@ -206,6 +206,8 @@ export function openProfile(startTab = 0) {
   let aboveAbout = 0;
   let pop = null;
   let friends = null;
+  let playing = null; // the game running now (the PS5 shows it under your name)
+  let gameSort = 'recent';
 
   function paintHead() {
     const p = me();
@@ -214,12 +216,12 @@ export function openProfile(startTab = 0) {
     bg.style.backgroundImage = url ? `url("${url.replace(/"/g, '%22')}")` : '';
     bg.classList.toggle('none', !url);
     const st = currentStatus();
-    head.innerHTML = `<div class="pf-avwrap">${avatarHtml('pf-av', p)}${statusDot(st, 'pf-dot')}</div>
-      <div class="pf-names"><h1>${escapeHtml(p.name)}</h1><div class="pf-sub"><em>${escapeHtml(state.settings.profileName || p.name)}</em><span class="pf-sep"></span>${st === 'invisible' ? `<span>${escapeHtml(t('Appearing offline'))}</span>` : `${SVG.console}<span>${escapeHtml(t(st === 'busy' ? 'Busy' : 'Online on SS5'))}</span>`}</div></div>`;
+    head.innerHTML = `<div class="pf-avwrap fx">${avatarHtml('pf-av', p)}${statusDot(st, 'pf-dot')}</div>
+      <div class="pf-names"><h1>${escapeHtml(p.name)}</h1><div class="pf-sub"><em>${escapeHtml(state.settings.profileName || p.name)}</em><span class="pf-sep"></span>${st === 'invisible' ? `<span>${escapeHtml(t('Appearing offline'))}</span>` : `${SVG.console}<span>${playing ? `${escapeHtml(t('Playing'))} <b class="pf-playing">${escapeHtml(playing.name)}</b>` : escapeHtml(t(st === 'busy' ? 'Busy' : 'Online on SS5'))}</span>`}</div></div>`;
     el.querySelector('.pf-about-text')?.replaceChildren(document.createTextNode(about || t('Add a few words about you with Edit Profile.')));
   }
 
-  const focusEl = () => (zone === 'tabs' ? tabEls[tab] : zone === 'tools' ? toolEls[tool] : items[sel]);
+  const focusEl = () => (zone === 'head' ? head.querySelector('.pf-avwrap') : zone === 'tabs' ? tabEls[tab] : zone === 'tools' ? toolEls[tool] : items[sel]);
   function focus(scroll = true) {
     el.querySelectorAll('.focused').forEach((x) => x.classList.remove('focused'));
     tabEls.forEach((x, i) => x.classList.toggle('on', i === tab));
@@ -266,8 +268,11 @@ export function openProfile(startTab = 0) {
       const go = (i) => () => switchTab(i);
       [go(1), go(1), go(1), go(2), openAbout].forEach((f, i) => (items[i].onclick = f));
     } else if (tab === 1) {
-      const list = recent.length ? recent : all.slice(0, 15);
-      page.innerHTML = `<div class="pf-list-head"><span>${escapeHtml(t('Recently played'))}</span><span>${escapeHtml(t('Trophy summary'))}</span></div><div class="pf-list">${list.map((g) => `<div class="pf-row fx fx-in" data-id="${escapeHtml(g.id)}"><img src="${escapeHtml(pic(g))}" alt=""><div class="pf-rname"><b>${escapeHtml(g.name)}</b><small>${lastActive(g) ? `${escapeHtml(t('Played'))}: ${escapeHtml(new Date(lastActive(g)).toLocaleDateString())}` : escapeHtml(t('Not played yet'))}${playtimeOf(g) ? ` <i>|</i> ${escapeHtml(t('Total play hours'))}: ${Math.round(playtimeOf(g) / 60)}` : ''}</small></div><div class="pf-stat"><small>${escapeHtml(t('Progress'))}</small><b class="pf-prog">–</b></div><div class="pf-stat"><small>${escapeHtml(t('Earned'))}</small><b class="pf-earn">–</b></div></div>`).join('')}</div>`;
+      const list = gameSort === 'time' ? byPlay.filter((g) => playtimeOf(g)).slice(0, 30)
+        : gameSort === 'name' ? all.filter((g) => lastActive(g) || playtimeOf(g)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 30)
+        : recent.length ? recent : all.slice(0, 15);
+      const sortName = { recent: 'Recently played', time: 'Play time', name: 'Alphabetical' }[gameSort];
+      page.innerHTML = `<div class="pf-list-head"><span>${escapeHtml(t(sortName))}</span><span>${escapeHtml(t('Trophy summary'))}</span></div><div class="pf-list">${list.map((g) => `<div class="pf-row fx fx-in" data-id="${escapeHtml(g.id)}"><img src="${escapeHtml(pic(g))}" alt=""><div class="pf-rname"><b>${escapeHtml(g.name)}</b><small>${lastActive(g) ? `${escapeHtml(t('Played'))}: ${escapeHtml(new Date(lastActive(g)).toLocaleDateString())}` : escapeHtml(t('Not played yet'))}${playtimeOf(g) ? ` <i>|</i> ${escapeHtml(t('Total play hours'))}: ${Math.round(playtimeOf(g) / 60)}` : ''}</small></div><div class="pf-stat"><small>${escapeHtml(t('Progress'))}</small><b class="pf-prog">–</b></div><div class="pf-stat"><small>${escapeHtml(t('Earned'))}</small><b class="pf-earn">–</b></div></div>`).join('')}</div>`;
       items = [...page.querySelectorAll('.pf-row')];
       items.forEach((row) => {
         const g = state.games.find((x) => x.id === row.dataset.id);
@@ -279,9 +284,11 @@ export function openProfile(startTab = 0) {
         });
       });
     } else if (tab === 2) {
-      const fr = friends?.friends || [];
+      const rank = (f) => (f.game ? 0 : f.state === 'offline' ? 2 : 1);
+      const fr = [...(friends?.friends || [])].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+      const onl = fr.filter((f) => f.state !== 'offline').length;
       page.innerHTML = fr.length
-        ? `<div class="pf-friends">${fr.map((f) => `<div class="pf-friend fx" data-id="${escapeHtml(f.id)}"><span class="pf-fpic">${f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="">` : '<i class="pf-noface"></i>'}<em class="pf-st ${escapeHtml(f.state)}"></em></span><b>${escapeHtml(f.name)}</b><small>${f.state === 'offline' ? '' : SVG.console}${escapeHtml(f.game ? f.game : f.state === 'offline' ? t('Offline') : t('Online on Steam'))}</small></div>`).join('')}</div>`
+        ? `<div class="pf-list-head"><span>${escapeHtml(t('Online'))}: ${onl} <i class="pf-dimsep">/</i> ${fr.length}</span></div><div class="pf-friends">${fr.map((f) => `<div class="pf-friend fx" data-id="${escapeHtml(f.id)}"><span class="pf-fpic">${f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="">` : '<i class="pf-noface"></i>'}<em class="pf-st ${escapeHtml(f.state)}"></em></span><b>${escapeHtml(f.name)}</b><small>${f.state === 'offline' ? '' : SVG.console}${escapeHtml(f.game ? f.game : f.state === 'offline' ? t('Offline') : t('Online on Steam'))}</small></div>`).join('')}</div>`
         : `<div class="pf-empty"><h3>${escapeHtml(friends ? t('No friends to show') : t('Loading…'))}</h3><p>${escapeHtml(friends?.error || t('Your Steam friends appear here.'))}</p></div>`;
       items = [...page.querySelectorAll('.pf-friend')];
       items.forEach((x) => (x.onclick = () => api.steamFriendOpen?.('profile', x.dataset.id)));
@@ -321,14 +328,50 @@ export function openProfile(startTab = 0) {
       title: t('Utilities'),
       anchor: focusEl(),
       items: [
+        tab === 1 ? { label: 'Sort By', icon: 'sliders', submenu: true, run: sortMenu } : null,
+        { label: 'View Profile Picture', icon: 'user', run: openPicture },
         { label: 'Edit Profile', icon: 'edit', run: () => runTool('edit') },
         { label: 'Change Banner', icon: 'gallery', run: async () => { if (await bannerMenu(p, focusEl())) paintHead(); } },
         { label: 'Profile Settings', icon: 'settings', run: () => runTool('settings') },
-      ],
+      ].filter(Boolean),
     });
+  }
+  async function sortMenu() {
+    const c = await optionsMenu({
+      anchor: focusEl(),
+      items: [['recent', 'Recently played'], ['time', 'Play time'], ['name', 'Alphabetical']].map(([value, label]) => ({ value, label, checked: gameSort === value })),
+    });
+    if (c && c.value !== gameSort) { gameSort = c.value; sel = 0; render(true); }
   }
 
   /* About, opened: the box grows from where it is to the middle of the screen, over the page dimmed and a little blurred. */
+  /* Your picture, big (the PS5 lets you look at it): grows from the avatar, over the page dimmed. */
+  function openPicture() {
+    const src = head.querySelector('.pf-av');
+    if (!src || pop) return;
+    pop = document.createElement('div');
+    pop.className = 'pf-pop-wrap';
+    pop.innerHTML = `<div class="pf-pop pf-pic"><div class="pf-pic-img">${avatarHtml('pf-bigav', me())}</div><b>${escapeHtml(me().name)}</b><div class="pf-pop-hints"></div></div>`;
+    pop.dataset.src = 'picture';
+    const box = pop.firstChild;
+    renderHints(box.querySelector('.pf-pop-hints'), [['y', 'Change'], ['back', 'Back']]);
+    el.append(pop);
+    flip(box, src.getBoundingClientRect());
+    void box.offsetWidth;
+    el.classList.add('pf-popped');
+    box.classList.add('in');
+    box.style.transform = '';
+    sfx.open();
+  }
+  async function changePicture() {
+    const p = me();
+    const url = await pickProfileImage(p.id).catch(() => null);
+    if (!url) return;
+    if (/^steam-\d{17}$/.test(p.id)) setOverride(p.id, { image: url });
+    closeAbout();
+    paintHead();
+  }
+
   function openAbout() {
     const src = el.querySelector('.pf-about');
     if (!src || pop) return;
@@ -364,7 +407,7 @@ export function openProfile(startTab = 0) {
     const w = pop;
     pop = null;
     const box = w.firstChild;
-    const src = el.querySelector('.pf-about');
+    const src = w.dataset.src === 'picture' ? head.querySelector('.pf-av') : el.querySelector('.pf-about');
     el.classList.remove('pf-popped');
     box.classList.remove('in');
     box.classList.add('out');
@@ -392,7 +435,7 @@ export function openProfile(startTab = 0) {
   const ctl = mountOverlay(el, (a) => {
     if (pop) {
       if (a === 'back' || a === 'confirm') { sfx.back(); closeAbout(); }
-      else if (a === 'y' || a === 'options') editAbout();
+      else if (a === 'y' || a === 'options') pop.dataset.src === 'picture' ? changePicture() : editAbout();
       return true;
     }
     if (a === 'back') { sfx.back(); ctl.close(); return true; }
@@ -403,7 +446,11 @@ export function openProfile(startTab = 0) {
       if (a === 'left') tab > 0 ? switchTab(tab - 1) : edge('left');
       else if (a === 'right') { if (tab < TABS.length - 1) switchTab(tab + 1); else { zone = 'tools'; tool = 0; } }
       else if (a === 'down' || a === 'confirm') { if (items.length) { zone = 'body'; sel = 0; } else edge('down'); }
-      else if (a === 'up') edge('up');
+      else if (a === 'up') zone = 'head';
+    } else if (zone === 'head') {
+      if (a === 'down') zone = 'tabs';
+      else if (a === 'confirm') { pressRing(); sfx.select(); setTimeout(openPicture, 120); return true; }
+      else edge(a === 'left' || a === 'right' || a === 'up' ? a : 'up');
     } else if (zone === 'tools') {
       if (a === 'left') { if (tool) tool--; else zone = 'tabs'; }
       else if (a === 'right') tool < toolEls.length - 1 ? tool++ : edge('right');
@@ -440,6 +487,15 @@ export function openProfile(startTab = 0) {
   sfx.open();
   paintHead();
   render();
+  head.addEventListener('click', (e) => { if (e.target.closest('.pf-avwrap')) openPicture(); });
+  // What's running now, as the PS5 shows under your name.
+  const watchPlaying = async () => {
+    const run = (await api.gamesRunning?.().catch(() => [])) || [];
+    const g = run[0] && state.games.find((x) => x.id === run[0].id);
+    if ((g?.id || null) !== (playing?.id || null)) { playing = g || null; paintHead(); }
+  };
+  watchPlaying();
+  const playTimer = setInterval(() => (ctl.closed ? clearInterval(playTimer) : watchPlaying()), 4000);
   el.querySelector('.pf-page')?.classList.add('pf-enter');
 
   // Friends and trophy totals load in the background.
