@@ -822,7 +822,7 @@ export class QuickMenu {
     this.hints.classList.remove('raised', 'under-card');
     this.hints.style.right = '';
     this.hints.style.top = '';
-    const card = this.panel && this.panel.player ? this.panel.el : null;
+    const card = this.panel && (this.panel.player || this.baseTab('friends')) ? this.panel.el : null;
     if (card) {
       // As in the PS5's screenshot: the prompts' glyphs 2.6rem under the
       // card, their end 1.3rem in from its right edge. (Its laid-out place:

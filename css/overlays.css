@@ -3116,3 +3116,13 @@ body.pf-back #views {
 .pf-since { position: absolute; left: 3rem; right: 3rem; top: 8rem; display: flex; flex-direction: column; align-items: center; gap: 2rem; color: #fffc; font-size: 2.2rem; }
 .pf-since svg { width: 9rem; height: 9rem; opacity: 0.85; }
 .pf-friendview .pf-tools { gap: 6rem; }
+
+/* Friends, big, measured from the PS5's full-screen Game Base: 36.9 × 34.2rem cards 3.3rem apart, a
+   15.9rem picture 3.15rem from the top, the name and game left-aligned at the bottom. */
+.pf-friends { gap: 3.3rem; }
+.pf-friend { height: 34.2rem; align-items: flex-start; gap: 0.8rem; padding: 0 1.65rem 2.2rem; position: relative; }
+.pf-fpic { top: 3.15rem; }
+.pf-fpic img, .pf-noface { width: 15.9rem; height: 15.9rem; }
+.pf-st { width: 2.2rem; height: 2.2rem; border: 0; right: 0.7rem; bottom: 0.9rem; }
+.pf-friend small svg, .pf-friend small .pf-console { width: 1.9rem; height: 1.9rem; object-fit: contain; opacity: 0.7; }
+.pf-friend { background: rgba(44, 43, 50, 0.62); }

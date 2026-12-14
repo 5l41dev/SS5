@@ -2399,3 +2399,20 @@ html.font-sst .qm-panel:not(.gamebase) .qp-section {
   width: 3.9rem;
   height: 3.9rem;
 }
+
+/* The Game Base sits 19.1rem above the screen's bottom (measured from the PS5's), so its Options prompt fits under it. */
+.qm-panel.gamebase {
+  bottom: 19.1rem;
+}
+
+/* Game Base, as measured on the PS5: a smaller, greyer title; the search pill's label in medium weight. */
+.qm-panel.gamebase .qp-head {
+  font-size: 2.5rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+.qm-panel.gamebase .gb-search-row .qp-btn {
+  font-weight: 500;
+}
+.qm-panel.gamebase .gb-name {
+  font-size: 2.8rem;
+}

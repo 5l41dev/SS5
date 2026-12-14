@@ -286,9 +286,8 @@ export function openProfile(startTab = 0) {
     } else if (tab === 2) {
       const rank = (f) => (f.game ? 0 : f.state === 'offline' ? 2 : 1);
       const fr = [...(friends?.friends || [])].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-      const onl = fr.filter((f) => f.state !== 'offline').length;
       page.innerHTML = fr.length
-        ? `<div class="pf-list-head"><span>${escapeHtml(t('Online'))}: ${onl} <i class="pf-dimsep">/</i> ${fr.length}</span></div><div class="pf-friends">${fr.map((f) => `<div class="pf-friend fx" data-id="${escapeHtml(f.id)}"><span class="pf-fpic">${f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="">` : '<i class="pf-noface"></i>'}<em class="pf-st ${escapeHtml(f.state)}"></em></span><b>${escapeHtml(f.name)}</b><small>${f.state === 'offline' ? '' : SVG.console}${escapeHtml(f.game ? f.game : f.state === 'offline' ? t('Offline') : t('Online on Steam'))}</small></div>`).join('')}</div>`
+        ? `<div class="pf-list-head"><span>${escapeHtml(t('All friends'))}: ${fr.length}</span><span>${escapeHtml(t('Sort by'))}: ${escapeHtml(t('Online - Offline'))}</span></div><div class="pf-friends">${fr.map((f) => `<div class="pf-friend fx" data-id="${escapeHtml(f.id)}"><span class="pf-fpic">${f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="">` : '<i class="pf-noface"></i>'}<em class="pf-st ${escapeHtml(f.state)}"></em></span><b>${escapeHtml(f.name)}</b><small>${f.state === 'offline' ? '' : SVG.console}${escapeHtml(f.game ? f.game : f.state === 'offline' ? t('Offline') : t('Online on Steam'))}</small></div>`).join('')}</div>`
         : `<div class="pf-empty"><h3>${escapeHtml(friends ? t('No friends to show') : t('Loading…'))}</h3><p>${escapeHtml(friends?.error || t('Your Steam friends appear here.'))}</p></div>`;
       items = [...page.querySelectorAll('.pf-friend')];
       items.forEach((x) => (x.onclick = () => openFriendProfile(fr.find((f) => f.id === x.dataset.id))));
