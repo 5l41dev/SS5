@@ -131,7 +131,7 @@
       if(nativeKeys.has(key)){if(JSON.stringify(value)!==JSON.stringify(defaults[key]))refused=true;continue;}
       if(key==='phoneCompanion'){try{const r=await fetch('/api/system/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({on:!!value})}).then(r=>r.json());settings.phoneCompanion=!!r.on;settings.phoneUrl=r.url||'';if(value&&!r.on)emit('notify',{title:'Phone Companion',body:'Port 5590 is in use by another app.',icon:'info',kind:'system'});}catch{}continue;}
       if(key==='offTimerMinutes'){try{await api.offTimer(Number(value)||0);}catch{}}
-      if(key==='steamStatus'&&['online','away','invisible','offline'].includes(value)){
+      if(key==='steamStatus'&&['online','busy','away','invisible','offline'].includes(value)){
         try{await steamPost(`/api/steam/status/${value}`);}catch{}
       }
       if(key==='steamBackground'||key==='psButtonOnly'){

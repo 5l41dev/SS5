@@ -301,7 +301,14 @@ export class HomeView {
     // The logos of the games on Home, decoded ahead (selecting one then doesn't wait for it).
     warmLogos(this.items.filter((i) => i.game).map((i) => artUrl(i.game, 'logo')));
     this.warmTiles();
-    this.profileBtn.innerHTML = `${avatarHtml('tb-avatar')}<i class="tb-online"></i>`;
+    this.paintProfileBtn();
+  }
+
+  /** The avatar at the top right, its dot showing your online status. */
+  paintProfileBtn() {
+    const st = state.settings.steamStatus;
+    const v = st === 'busy' || st === 'away' ? 'busy' : st === 'invisible' || st === 'offline' ? 'invisible' : 'online';
+    this.profileBtn.innerHTML = `${avatarHtml('tb-avatar')}<i class="tb-online st-${v}"></i>`;
   }
 
   renderTiles() {
@@ -714,7 +721,7 @@ export class HomeView {
       // In the PS5's order: Online Status, Profile, Trophies, Switch User, then
       // the launcher's own window options and Exit Launcher last (the PS5's Log Out).
       items: [
-        { label: 'Online Status', icon: 'circle', hint: t({ online: 'Online', away: 'Away', invisible: 'Invisible', offline: 'Offline' }[state.settings.steamStatus] || 'Online'), submenu: true, run: async () => { const c = await optionsMenu({ title: 'Online Status', anchor: this.profileBtn, items: ['online', 'away', 'invisible', 'offline'].map((v) => ({ value: v, label: { online: 'Online', away: 'Away', invisible: 'Invisible', offline: 'Offline' }[v], icon: v === (state.settings.steamStatus || 'online') ? 'check' : 'circle' })) }); if (c) setSetting('steamStatus', c.value); } },
+        { label: 'Online Status', icon: 'circle', submenu: true, run: () => import('../ui/status.js').then((m) => m.statusMenu(this.profileBtn)).then(() => this.paintProfileBtn?.()) },
         { label: 'Profile', icon: 'psUser', run: () => import('../ui/profileview.js').then((m) => m.openProfile()) },
         { label: 'Trophies', icon: 'trophy', run: () => import('../ui/profileview.js').then((m) => m.openProfile(1)) },
         { label: 'Switch User', icon: 'user', run: () => emit('switch-user') },

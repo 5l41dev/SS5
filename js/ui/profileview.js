@@ -17,6 +17,7 @@ import { achievementsFor, openAchievements } from './achievements.js';
 import { optionsMenu, textDialog, confirmDialog } from './dialogs.js';
 import { renderHints } from './glyphs.js';
 import { pressRing } from './focusfx.js';
+import { statusMenu, statusDot, currentStatus } from './status.js';
 import { profiles, activeProfileId, updateProfile, pickProfileImage } from '../profiles.js';
 import { sfx } from '../sound.js';
 import { t } from '../i18n.js';
@@ -181,13 +182,14 @@ export function openProfile(startTab = 0) {
     <div class="pf-lang">${SVG.lock}<span>${escapeHtml(langName)}</span></div>
     <nav class="pf-tabs">${TABS.map((x, i) => `<button class="pf-tab fx" data-i="${i}">${escapeHtml(t(x))}</button>`).join('')}</nav>
     <div class="pf-tools">
-      <button class="pf-tool fx" data-tool="friends">${SVG.addFriend}<small>${escapeHtml(t('Add Friend'))}</small></button>
+      <button class="pf-tool fx" data-tool="status">${SVG.addFriend}<small>${escapeHtml(t('Online Status'))}</small></button>
       <button class="pf-tool fx" data-tool="edit">${SVG.pencil}<small>${escapeHtml(t('Edit Profile'))}</small></button>
       <button class="pf-tool fx" data-tool="settings">${SVG.sliders}<small>${escapeHtml(t('Profile Settings'))}</small></button>
     </div>
     <div class="pf-body"><div class="pf-page"></div></div>
+    </div>
     <div class="pf-hints"></div>
-    </div>`;
+    <div class="pf-pop-dim"></div>`;
   const bg = el.querySelector('.pf-bg');
   const head = el.querySelector('.pf-head');
   const body = el.querySelector('.pf-body');
@@ -201,6 +203,8 @@ export function openProfile(startTab = 0) {
   let sel = 0;
   let items = [];
   let trophyTotals = null;
+  let aboveAbout = 0;
+  let pop = null;
   let friends = null;
 
   function paintHead() {
@@ -209,8 +213,9 @@ export function openProfile(startTab = 0) {
     const url = bannerUrl(p);
     bg.style.backgroundImage = url ? `url("${url.replace(/"/g, '%22')}")` : '';
     bg.classList.toggle('none', !url);
-    head.innerHTML = `<div class="pf-avwrap">${avatarHtml('pf-av', p)}<i class="pf-dot"></i></div>
-      <div class="pf-names"><h1>${escapeHtml(p.name)}</h1><div class="pf-sub"><em>${escapeHtml(state.settings.profileName || p.name)}</em><span class="pf-sep"></span>${SVG.console}<span>${escapeHtml(t('Online on SS5'))}</span></div></div>`;
+    const st = currentStatus();
+    head.innerHTML = `<div class="pf-avwrap">${avatarHtml('pf-av', p)}${statusDot(st, 'pf-dot')}</div>
+      <div class="pf-names"><h1>${escapeHtml(p.name)}</h1><div class="pf-sub"><em>${escapeHtml(state.settings.profileName || p.name)}</em><span class="pf-sep"></span>${st === 'invisible' ? `<span>${escapeHtml(t('Appearing offline'))}</span>` : `${SVG.console}<span>${escapeHtml(t(st === 'busy' ? 'Busy' : 'Online on SS5'))}</span>`}</div></div>`;
     el.querySelector('.pf-about-text')?.replaceChildren(document.createTextNode(about || t('Add a few words about you with Edit Profile.')));
   }
 
@@ -219,12 +224,15 @@ export function openProfile(startTab = 0) {
     el.querySelectorAll('.focused').forEach((x) => x.classList.remove('focused'));
     tabEls.forEach((x, i) => x.classList.toggle('on', i === tab));
     const f = focusEl();
+    // The About box is under the fold: the whole page goes up to show it (as the PS5's does).
+    el.classList.toggle('pf-down', !!f && f.classList.contains('pf-about'));
     if (!f) return;
     f.classList.add('focused');
-    if (scroll && zone === 'body') {
+    if (scroll && zone === 'body' && !f.classList.contains('pf-about')) {
       const page = body.getBoundingClientRect();
+      const bottom = Math.min(page.bottom, innerHeight);
       const r = f.getBoundingClientRect();
-      if (r.bottom > page.bottom - 20) body.scrollBy({ top: r.bottom - page.bottom + 40, behavior: 'smooth' });
+      if (r.bottom > bottom - 20) body.scrollBy({ top: r.bottom - bottom + 40, behavior: 'smooth' });
       else if (r.top < page.top + 10) body.scrollBy({ top: r.top - page.top - 30, behavior: 'smooth' });
     }
   }
@@ -246,7 +254,7 @@ export function openProfile(startTab = 0) {
       ${card('pf-c-games', `<div class="pf-covers">${(recent.length ? recent : all).slice(0, 3).map((g) => `<img src="${escapeHtml(pic(g))}" alt="">`).join('')}</div><div class="pf-foot"><span>${escapeHtml(t('Games'))}:</span><b>${all.length}</b></div>`)}
       ${card('pf-c-friends', `<div class="pf-faces">${fr.slice(0, 4).map((f) => (f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="">` : '<i></i>')).join('')}</div><div class="pf-foot"><span>${escapeHtml(t('Friends'))}:</span><b>${friends ? fr.length : '–'}</b></div>`)}
     </div>
-    <div class="pf-about-h">${escapeHtml(t('About'))}</div><div class="pf-about"><span class="pf-about-text">${escapeHtml(about || t('Add a few words about you with Edit Profile.'))}</span></div>`;
+    <div class="pf-about-h">${escapeHtml(t('About'))}</div><div class="pf-about fx"><span class="pf-about-text">${escapeHtml(about || t('Add a few words about you with Edit Profile.'))}</span></div>`;
   }
 
   function render(animate = false) {
@@ -254,9 +262,9 @@ export function openProfile(startTab = 0) {
     page.className = 'pf-page';
     if (tab === 0) {
       page.innerHTML = overview();
-      items = [...page.querySelectorAll('.pf-card')];
+      items = [...page.querySelectorAll('.pf-card'), page.querySelector('.pf-about')];
       const go = (i) => () => switchTab(i);
-      [go(1), go(1), go(1), go(2)].forEach((f, i) => (items[i].onclick = f));
+      [go(1), go(1), go(1), go(2), openAbout].forEach((f, i) => (items[i].onclick = f));
     } else if (tab === 1) {
       const list = recent.length ? recent : all.slice(0, 15);
       page.innerHTML = `<div class="pf-list-head"><span>${escapeHtml(t('Recently played'))}</span><span>${escapeHtml(t('Trophy summary'))}</span></div><div class="pf-list">${list.map((g) => `<div class="pf-row fx fx-in" data-id="${escapeHtml(g.id)}"><img src="${escapeHtml(pic(g))}" alt=""><div class="pf-rname"><b>${escapeHtml(g.name)}</b><small>${lastActive(g) ? `${escapeHtml(t('Played'))}: ${escapeHtml(new Date(lastActive(g)).toLocaleDateString())}` : escapeHtml(t('Not played yet'))}${playtimeOf(g) ? ` <i>|</i> ${escapeHtml(t('Total play hours'))}: ${Math.round(playtimeOf(g) / 60)}` : ''}</small></div><div class="pf-stat"><small>${escapeHtml(t('Progress'))}</small><b class="pf-prog">–</b></div><div class="pf-stat"><small>${escapeHtml(t('Earned'))}</small><b class="pf-earn">–</b></div></div>`).join('')}</div>`;
@@ -302,7 +310,7 @@ export function openProfile(startTab = 0) {
   async function runTool(k) {
     const p = me();
     if (k === 'edit') { if (await editProfile(p, toolEls[1])) { paintHead(); if (tab === 0) render(); } }
-    else if (k === 'friends') { switchTab(2); }
+    else if (k === 'status') { if (await statusMenu(toolEls[0])) paintHead(); }
     else if (k === 'settings') { ctl.close(); emit('open-view', { name: 'settings', params: { category: 'users' } }); }
   }
 
@@ -320,9 +328,73 @@ export function openProfile(startTab = 0) {
     });
   }
 
+  /* About, opened: the box grows from where it is to the middle of the screen, over the page dimmed and a little blurred. */
+  function openAbout() {
+    const src = el.querySelector('.pf-about');
+    if (!src || pop) return;
+    const text = (profileOverrides()[me().id] || {}).about || '';
+    pop = document.createElement('div');
+    pop.className = 'pf-pop-wrap';
+    pop.innerHTML = `<div class="pf-pop"><div class="pf-pop-h">${escapeHtml(t('About'))}</div><div class="pf-pop-text"></div><div class="pf-pop-hints"></div></div>`;
+    const box = pop.firstChild;
+    box.querySelector('.pf-pop-text').textContent = text || t('Nothing here yet. Press Triangle to write a few words about you.');
+    renderHints(box.querySelector('.pf-pop-hints'), [['y', 'Edit'], ['back', 'Back']]);
+    el.append(pop);
+    flip(box, src.getBoundingClientRect());
+    void box.offsetWidth;
+    el.classList.add('pf-popped');
+    box.classList.add('in');
+    box.style.transform = '';
+    sfx.open();
+  }
+  /** Puts the box where `from` is (its transform), so taking the transform away grows it into place. */
+  function flip(box, from) {
+    const prev = box.style.transform;
+    box.style.transition = 'none';
+    box.style.transform = '';
+    const to = box.getBoundingClientRect();
+    box.style.transform = prev;
+    box.style.transformOrigin = '0 0';
+    box.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+    void box.offsetWidth;
+    box.style.transition = '';
+  }
+  function closeAbout() {
+    if (!pop) return;
+    const w = pop;
+    pop = null;
+    const box = w.firstChild;
+    const src = el.querySelector('.pf-about');
+    el.classList.remove('pf-popped');
+    box.classList.remove('in');
+    box.classList.add('out');
+    if (src) {
+      const from = src.getBoundingClientRect();
+      const to = box.getBoundingClientRect();
+      box.style.transformOrigin = '0 0';
+      box.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+    }
+    setTimeout(() => w.remove(), 340);
+  }
+  async function editAbout() {
+    const p = me();
+    const cur = (profileOverrides()[p.id] || {}).about || '';
+    const v = await textDialog({ title: 'About Me', value: cur, placeholder: 'A few words about you' });
+    if (v == null) return;
+    setOverride(p.id, { about: v.trim().slice(0, 200) });
+    const txt = v.trim() || t('Add a few words about you with Edit Profile.');
+    el.querySelector('.pf-about-text')?.replaceChildren(document.createTextNode(txt));
+    pop?.querySelector('.pf-pop-text')?.replaceChildren(document.createTextNode(v.trim() || t('Nothing here yet. Press Triangle to write a few words about you.')));
+  }
+
   const cols = () => (tab === 0 || tab === 2 ? 4 : 1);
   const edge = (dir) => { bump(focusEl(), dir); sfx.bump(); };
   const ctl = mountOverlay(el, (a) => {
+    if (pop) {
+      if (a === 'back' || a === 'confirm') { sfx.back(); closeAbout(); }
+      else if (a === 'y' || a === 'options') editAbout();
+      return true;
+    }
     if (a === 'back') { sfx.back(); ctl.close(); return true; }
     if (a === 'l1' || a === 'r1') { switchTab((tab + (a === 'r1' ? 1 : TABS.length - 1)) % TABS.length); return true; }
     if (a === 'y' || a === 'options') { utilities(); return true; }
@@ -340,7 +412,11 @@ export function openProfile(startTab = 0) {
       else if (a === 'confirm') { pressRing(); sfx.select(); runTool(toolEls[tool].dataset.tool); return true; }
     } else {
       const c = cols();
-      if (a === 'up') { if (sel - c < 0) zone = 'tabs'; else sel -= c; }
+      const onAbout = tab === 0 && items[sel]?.classList.contains('pf-about');
+      if (onAbout && a === 'up') sel = aboveAbout;
+      else if (onAbout && a === 'down') edge('down');
+      else if (tab === 0 && a === 'down' && sel < 4) { aboveAbout = sel; sel = 4; }
+      else if (a === 'up') { if (sel - c < 0) zone = 'tabs'; else sel -= c; }
       else if (a === 'down') sel + c < items.length ? (sel += c) : (Math.floor(sel / c) < Math.floor((items.length - 1) / c) ? (sel = items.length - 1) : edge('down'));
       else if (a === 'left') sel % c ? sel-- : edge('left');
       else if (a === 'right') sel % c < c - 1 && sel + 1 < items.length ? sel++ : edge('right');

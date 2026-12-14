@@ -885,9 +885,8 @@ export function buildSchema(router) {
               label: 'Online Status',
               options: [
                 { value: 'online', label: 'Online' },
-                { value: 'away', label: 'Away' },
-                { value: 'invisible', label: 'Invisible' },
-                { value: 'offline', label: 'Offline' },
+                { value: 'busy', label: 'Busy' },
+                { value: 'invisible', label: 'Appear Offline' },
               ],
               desc: 'What your Steam friends see. Steam changes it in the background, without opening its window.',
             },

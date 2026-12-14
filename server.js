@@ -934,7 +934,7 @@ async function api(req, res, url) {
     return send(res, 200, { steamBackground: !!c.steamBackground, psButtonOnly: !!c.psButtonOnly });
   }
   // Online status for Steam friends (Users and Accounts › Online Status).
-  m0 = /^\/api\/steam\/status\/(online|away|invisible|offline)$/.exec(p);
+  m0 = /^\/api\/steam\/status\/(online|busy|away|invisible|offline)$/.exec(p);
   if (m0 && req.method === 'POST') {
     launchSteamUrl(`steam://friends/status/${m0[1]}`);
     return send(res, 200, { status: m0[1] });

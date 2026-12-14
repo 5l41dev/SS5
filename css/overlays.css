@@ -2951,7 +2951,8 @@ body.pf-back #views {
 .pf-head .pf-av { width: 16.1rem !important; height: 16.1rem !important; min-width: 0 !important; font-size: 1rem; border-radius: 50%; overflow: hidden; }
 .pf-head .pf-av .av-img { width: 100%; height: 100%; object-fit: cover; }
 .pf-head .pf-av .av-initial { font-size: 7rem; }
-.pf-dot { position: absolute; right: 1.1rem; bottom: 0.8rem; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #3ac65a; border: 0.35rem solid #16191d; box-sizing: border-box; }
+.pf-avwrap .pf-dot { position: absolute; right: 1.1rem; bottom: 0.8rem; width: 2.5rem; height: 2.5rem; border: 0.35rem solid #16191d; background-clip: padding-box; }
+.pf-avwrap .pf-dot.st-invisible { border: 0; background: #16191d; padding: 0.2rem; }
 .pf-names { display: flex; flex-direction: column; gap: 1.5rem; padding-top: 0.4rem; }
 .pf-names h1 { margin: 0; font-size: 5.2rem; line-height: 1; font-weight: 300; letter-spacing: 0.02em; }
 .pf-sub { display: flex; align-items: center; gap: 1.2rem; font-size: 2.3rem; line-height: 1; color: #fffe; }
@@ -2974,7 +2975,7 @@ body.pf-back #views {
 .pf-tool.focused small { opacity: 1; transform: translate(-50%, 0); }
 
 /* The page under them (scrolls; Overview's cards are 369 x 455 px, 32 px apart). */
-.pf-body { position: absolute; left: 17.2rem; right: 17.6rem; top: 45.6rem; bottom: 0; overflow-y: auto; overflow-x: visible; padding: 0 0 12rem; scrollbar-width: none; }
+.pf-body { position: absolute; left: 17.2rem; right: 17.6rem; top: 45.6rem; bottom: -34rem; overflow-y: auto; overflow-x: visible; padding: 0 0 12rem; scrollbar-width: none; }
 .pf-body::-webkit-scrollbar { display: none; }
 .pf-page { padding-top: 1rem; margin-top: -1rem; }
 .pf-overview { display: grid; grid-template-columns: repeat(4, 36.9rem); gap: 3.2rem; }
@@ -3044,7 +3045,7 @@ body.pf-back #views {
 .pf-btn svg { width: 2.8rem; height: 2.8rem; }
 
 /* Button guide (bottom right). */
-.pf-hints { position: absolute; right: 2.2rem; bottom: 3.2rem; height: 4.1rem; padding: 0 1.4rem; display: flex; align-items: center; gap: 2.2rem; background: #000000c4; border-radius: 0.4rem; font-size: 2.2rem; }
+.pf-hints { position: absolute; right: 2.2rem; bottom: 3.2rem; z-index: 2; transition: opacity 0.25s ease; height: 4.1rem; padding: 0 1.4rem; display: flex; align-items: center; gap: 2.2rem; background: #000000c4; border-radius: 0.4rem; font-size: 2.2rem; }
 .pf-hints .hint { display: flex; align-items: center; gap: 0.8rem; }
 .pf-hints .glyph + .glyph::before { content: '/'; margin: 0 0.5rem; color: #fff; }
 
@@ -3060,3 +3061,35 @@ body.pf-back #views {
 @keyframes pfSwap { from { opacity: 0; transform: translateY(1.2rem); } to { opacity: 1; transform: none; } }
 .pf-bg { animation: pfBg calc(0.6s * var(--spd)) ease both; }
 @keyframes pfBg { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+
+/* About, under the cards: focusing it takes the whole page up (the PS5 scrolls it); opened, it
+   grows into the middle of the screen over the page, darkened and a little blurred. */
+.pf-stage, .pf-bg { transition: translate calc(0.42s * var(--spd)) var(--zoom-in-ease), filter 0.3s ease; }
+.pf-down .pf-stage, .pf-down .pf-bg { translate: 0 -26rem; }
+.pf-down .pf-hints { opacity: 1; }
+.pf-about.fx { --fx-r: 0.4rem; cursor: pointer; }
+.pf-popped .pf-stage { filter: blur(0.45rem); }
+.pf-popped .pf-bg { filter: brightness(0.5) saturate(0.95) blur(0.45rem); }
+.pf-popped .pf-hints { opacity: 0; }
+.pf-pop-dim { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 3; }
+.pf-popped .pf-pop-dim { opacity: 0.5; }
+.pf-pop-wrap { position: absolute; inset: 0; display: grid; place-items: center; z-index: 4; pointer-events: none; }
+.pf-pop { pointer-events: auto; width: 110rem; max-height: 70rem; overflow: hidden; background: #0c0b0e; border-radius: 0.6rem; padding: 4rem 4.8rem 3.4rem; box-shadow: 0 2rem 6rem #000a; display: flex; flex-direction: column; gap: 2.4rem; opacity: 0;
+  transition: transform calc(0.34s * var(--spd)) var(--zoom-in-ease), opacity calc(0.2s * var(--spd)) ease; }
+.pf-pop.in { opacity: 1; }
+.pf-pop.out { opacity: 0; transition: transform calc(0.3s * var(--spd)) var(--zoom-out-ease), opacity calc(0.26s * var(--spd)) ease; }
+.pf-pop-h { font-size: 2.6rem; font-weight: 300; color: #fffd; }
+.pf-pop-text { font-size: 3.2rem; font-weight: 300; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pf-pop-hints { display: flex; justify-content: flex-end; gap: 2.4rem; font-size: 2.2rem; color: #fffd; }
+.pf-pop-hints .hint { display: flex; align-items: center; gap: 0.8rem; }
+
+/* Status marks (the PS5's: a green dot, an orange dot with a bar, a dotted ring). */
+.st-dot { display: inline-block; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; box-sizing: border-box; position: relative; }
+.st-online { background: #3ac65a; }
+.st-busy { background: #f59f22; }
+.st-busy::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; height: 18%; margin-top: -9%; background: #fff; border-radius: 0.2rem; }
+.st-invisible { color: #fff; }
+.st-invisible svg { width: 100%; height: 100%; display: block; }
+.pom-dot { margin-right: 2.4rem; }
+.tb-online.st-busy { background: #f59f22; }
+.tb-online.st-invisible { background: transparent; box-shadow: none; border: 0.2rem dotted #fff; box-sizing: border-box; }

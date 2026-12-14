@@ -60,7 +60,7 @@ export function optionsMenu({ items: all, anchor = null, index = 0, side = 'righ
       const i = els.length;
       const el = h('button', {
         class: `pom-item fx fx-in${it.disabled ? ' disabled' : ''}`,
-        html: `${checks ? `<span class="pom-check">${it.checked ? icon('check') : ''}</span>` : ''}${look === 'profile' ? `<span class="pom-ic">${it.icon ? icon(it.icon) : ''}</span>` : ''}<span class="pom-label">${escapeHtml(t(it.label))}</span>${it.submenu ? `<span class="pom-chev">${icon('chevronRight')}</span>` : ''}`,
+        html: `${checks ? `<span class="pom-check">${it.checked ? icon('check') : ''}</span>` : ''}${look === 'profile' ? `<span class="pom-ic">${it.icon ? icon(it.icon) : ''}</span>` : ''}${it.prefix || ''}<span class="pom-label">${escapeHtml(t(it.label))}</span>${it.submenu ? `<span class="pom-chev">${icon('chevronRight')}</span>` : ''}`,
         onmouseenter: () => mouseActive() && !it.disabled && !busy && nav.set(i),
         onclick: (e) => {
           e.stopPropagation();
