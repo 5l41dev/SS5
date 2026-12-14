@@ -1,7 +1,7 @@
 {
   "name": "ss5",
   "productName": "SS5",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "SS5 - Steam Station 5: a PS5-style home screen for your Steam library (local only)",
   "author": "5l41 and Blue Sally",
   "main": "electron-main.js",

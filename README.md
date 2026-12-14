@@ -1,15 +1,15 @@
 <div align="center">
 
-![SS5](image.png)
+<img src="image.png" alt="SS5" width="120">
 
 # SS5 — Steam Station 5
 
 **A console-style home screen for your Steam library on Windows.**
 Pick up a controller, sit on the couch, and use your PC like a console.
 
-`v1.0.0` · Windows · Electron + Node.js · by **5l41** and **Blue Sally**
+`v1.0.3` · Windows · Electron + Node.js · by **5l41** and **Blue Sally**
 
-![Home screen](docs/screenshots/home.gif)
+![Home screen](docs/screenshots/home.webp)
 
 </div>
 
@@ -17,49 +17,54 @@ Pick up a controller, sit on the couch, and use your PC like a console.
 
 ## The tour
 
-Every clip is a real 15-second recording of the launcher. Nothing is mocked up.
+Every clip is a real recording of the launcher at 1280 px and 10 fps. Nothing is mocked up; friends' names and pictures are blurred.
 
 ### Boot
 The start-up animation, left alone for 15 seconds with no input.
 
-![Boot](docs/screenshots/boot.gif)
+![Boot](docs/screenshots/boot.webp)
 
 ### Welcome
 Pick who is playing, just like a console profile screen.
 
-![Welcome](docs/screenshots/welcome.gif)
+![Welcome](docs/screenshots/welcome.webp)
 
 ### Home
 Your games in one row, with big artwork and Play one button away.
 
-![Home](docs/screenshots/home.gif)
+![Home](docs/screenshots/home.webp)
 
 ### Explore
 The Explore cards: greeting, playtime, trophies, storage, friends, recently played, news, today's play, this week's stats and live PC usage.
 
-![Explore](docs/screenshots/explore.gif)
+![Explore](docs/screenshots/explore.webp)
 
 ### Control Center
 Press the PS button (or `Ctrl+Alt+Home`) from anywhere for games, notifications, sound, power and more.
 
-![Control Center](docs/screenshots/control-center.gif)
+![Control Center](docs/screenshots/control-center.webp)
+
+### Game Base
+Your Steam friends in the Control Center, online first, and the full-screen Game Base with Parties, Friends, Friend Requests and Search, laid out like the PS5's.
+
+![Game Base](docs/screenshots/game-base.webp)
 
 ### Profile
 Your PS5-style profile: trophy level, most played, games, friends and About Me, with a banner from your favourite game. Change your online status (Online, Busy, Appear Offline), your name, picture and banner, and open your friends' profiles.
 
-![Profile](docs/screenshots/profile.jpg)
+![Profile](docs/screenshots/profile.webp)
 
 ![Online status](docs/screenshots/profile-status.jpg)
 
 ### Game Library
 Your whole collection in a grid, with sorting, filters and favorites.
 
-![Game Library](docs/screenshots/library.gif)
+![Game Library](docs/screenshots/library.webp)
 
 ### Settings
 Everything is adjustable: look, sound, startup, notifications, controllers, tweaks and the phone companion.
 
-![Settings](docs/screenshots/settings.gif)
+![Settings](docs/screenshots/settings.webp)
 
 ---
 

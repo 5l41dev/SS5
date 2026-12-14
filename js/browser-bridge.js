@@ -6,7 +6,7 @@
   const emit=(name,value)=>{for(const cb of listeners.get(name)||[])cb(structuredClone(value));};
   const nativeKeys=new Set('folders emulators sgdbKey captureDir scanSteam scanEpic scanXbox scanUbisoft rescanOnStartup steamAutoUpdate steamOwned epicOwned autoUpdateCheck overlay overlayHotkey pauseGames controllerPassthrough captureEnabled steamAchievements debugMode debugHud debugTrace themeMusic padRateUsb padRateBt hardwareAcceleration preferDirect onLaunch restoreOnExit'.split(' '));
   let settings={},games=[],defaults={},savedGames={};
-  const info={version:'1.0.0',platform:'Local · Steam library',electron:'Not used',chrome:navigator.userAgent.includes('Firefox/')?'Firefox':navigator.userAgent.match(/Chrom(?:e|ium)\/([\d.]+)/)?.[1]||'Browser',webview:'Browser',autostart:false,sgdb:false,sgdbKey:false,browser:true};
+  const info={version:'1.0.3',platform:'Local · Steam library',electron:'Not used',chrome:navigator.userAgent.includes('Firefox/')?'Firefox':navigator.userAgent.match(/Chrom(?:e|ium)\/([\d.]+)/)?.[1]||'Browser',webview:'Browser',autostart:false,sgdb:false,sgdbKey:false,browser:true};
   const win=()=>({fullscreen:!!document.fullscreenElement,focused:!window.browserGameSession?.active&&document.hasFocus()});
   const imageData=value=>typeof value==='string'&&value.length<3*1024*1024&&/^data:image\/(png|jpeg|webp);base64,/.test(value);
   const artKinds=['hero','logo','capsule','banner','icon'];
