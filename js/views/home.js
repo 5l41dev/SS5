@@ -3,7 +3,7 @@
 
 import { h, debounce, bump, replayClass, sleep } from '../util.js';
 import { icon } from '../icons.js';
-import { state, on, emit, homeGames, gamesIn, artUrl, sourceLabel, api } from '../state.js';
+import { state, on, emit, homeGames, gamesIn, artUrl, sourceLabel, api, setSetting } from '../state.js';
 import { sfx } from '../sound.js';
 import { rumble, mouseActive } from '../input.js';
 import { FocusList } from '../ui/overlay.js';
@@ -711,13 +711,12 @@ export class HomeView {
       anchor: this.profileBtn,
       // Where the PS5's Home puts it: 118.8rem across, 12.6rem down, 65.2rem wide.
       at: { right: view.left + 184 * rem, top: view.top + 12.6 * rem },
-      // In the PS5's order: Profile, Switch User, then Log Out last (here: Exit
-      // Launcher). Its Online Status and Trophies have nothing to show here;
-      // the launcher's own window options sit before the last one.
+      // In the PS5's order: Online Status, Profile, Trophies, Switch User, then
+      // the launcher's own window options and Exit Launcher last (the PS5's Log Out).
       items: [
-        { label: 'View Profile', icon: 'psUser', run: () => import('../ui/profileview.js').then((m) => m.openProfile()) },
-        { label: 'Edit Profile', icon: 'edit', run: () => import('../ui/profileview.js').then(async (m) => { const p = (await import('../profiles.js')); const me = p.profiles().find((x) => x.id === p.activeProfileId()); if (me) m.editProfile(me, this.profileBtn); }) },
-        { label: 'Profile Settings', icon: 'settings', run: () => this.router.open('settings', { category: 'users' }) },
+        { label: 'Online Status', icon: 'circle', hint: t({ online: 'Online', away: 'Away', invisible: 'Invisible', offline: 'Offline' }[state.settings.steamStatus] || 'Online'), submenu: true, run: async () => { const c = await optionsMenu({ title: 'Online Status', anchor: this.profileBtn, items: ['online', 'away', 'invisible', 'offline'].map((v) => ({ value: v, label: { online: 'Online', away: 'Away', invisible: 'Invisible', offline: 'Offline' }[v], icon: v === (state.settings.steamStatus || 'online') ? 'check' : 'circle' })) }); if (c) setSetting('steamStatus', c.value); } },
+        { label: 'Profile', icon: 'psUser', run: () => import('../ui/profileview.js').then((m) => m.openProfile()) },
+        { label: 'Trophies', icon: 'trophy', run: () => import('../ui/profileview.js').then((m) => m.openProfile(1)) },
         { label: 'Switch User', icon: 'user', run: () => emit('switch-user') },
         { label: state.window.fullscreen ? 'Switch to Window' : 'Switch to Full Screen', icon: state.window.fullscreen ? 'windowed' : 'maximize', run: () => api.windowAction('toggleFullscreen') },
         { label: 'Minimize Launcher', icon: 'minimize', run: () => api.windowAction('minimize') },

@@ -13,7 +13,7 @@ export function guideCategory(router) {
   return {
     id: 'guide',
     readable: true,
-    label: 'User Guide',
+    label: 'User’s Guide, Health and Safety, and Other Information',
     icon: 'fGuide',
     desc: 'A practical guide to SS5 and the features in this build',
     sections: [

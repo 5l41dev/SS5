@@ -62,7 +62,7 @@ export async function editProfile(p, anchor = null) {
 }
 
 /** The profile screen. */
-export function openProfile() {
+export function openProfile(startTab = 0) {
   const me = profiles().find((p) => p.id === activeProfileId()) || profiles()[0];
   const about = (profileOverrides()[me.id] || {}).about || '';
   const all = games();
@@ -82,7 +82,7 @@ export function openProfile() {
     <div class="pf-body"></div>
     <div class="pf-hint"><span>L1 / R1 ${escapeHtml(t('Switch Tabs'))}</span></div>`;
   const body = el.querySelector('.pf-body');
-  let tab = 0;
+  let tab = startTab;
   let items = [];
   let sel = -1; // -1 = the tab row is focused
   let trophyTotals = null;

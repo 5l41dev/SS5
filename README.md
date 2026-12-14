@@ -132,4 +132,6 @@ SS5/
 
 Developed by **5l41** and **Blue Sally**. The original UI code comes from **arisqz** (gamesimu.com) under the MIT license.
 
+Some layout details (the profile menu order, Play Game, the Settings list) were checked against [PS5 Interactive UI](https://www.figma.com/community/file/1059509432545988663/ps5-interactive-ui) by Jarrett Harris (CC BY 4.0).
+
 SS5 is a fan project and is not affiliated with Sony Interactive Entertainment or Valve. Steam names, images and game information belong to their owners.

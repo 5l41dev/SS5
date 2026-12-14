@@ -231,9 +231,9 @@ export class HubPanel {
           ? { label: dl.status === 'paused' ? 'Resume' : 'View Download', icon: 'download', primary: true, run: () => (dl.status === 'paused' ? startUpdate(findGame(g.id) || g) : this.host.openView('downloads')) }
           : this.dlMode === 'download'
             ? { label: 'Download', icon: 'download', primary: true, run: () => startInstall(findGame(g.id) || g) }
-            : { label: 'Play', icon: 'play', primary: true, run: (el) => launchGame(findGame(g.id) || g, { from: el }) };
+            : { label: 'Play Game', icon: 'play', primary: true, run: (el) => launchGame(findGame(g.id) || g, { from: el }) };
     this.actionDefs = [primary, { icon: 'more', round: true, label: 'Options', run: (el) => gameOptions(findGame(g.id) || g, el) }];
-    if (this.dlMode === 'active' && dl.status === 'paused' && isInstalled(g)) this.actionDefs.splice(1, 0, { label: 'Play', icon: 'play', run: (el) => launchGame(findGame(g.id) || g, { from: el }) });
+    if (this.dlMode === 'active' && dl.status === 'paused' && isInstalled(g)) this.actionDefs.splice(1, 0, { label: 'Play Game', icon: 'play', run: (el) => launchGame(findGame(g.id) || g, { from: el }) });
 
     const shots = g.screenshots || [];
     const m = g.meta || {};

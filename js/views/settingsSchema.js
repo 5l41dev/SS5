@@ -847,6 +847,27 @@ export function buildSchema(router) {
   const cats = [
     guideCategory(router),
     {
+      id: 'accessibility',
+      label: 'Accessibility',
+      icon: 'accessibility',
+      desc: 'Display, colors, motion and reminders',
+      sections: [
+        {
+          label: 'Comfort and Accessibility',
+          items: () => [
+            { type: 'choice', key: 'nightLight', label: 'Night Light', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }, { value: 'auto', label: 'From 21:00 to 7:00' }], desc: 'Warmer colors that are easier on the eyes at night.' },
+            { type: 'choice', key: 'colorFilter', label: 'Color Filter', options: [{ value: 'off', label: 'Off' }, { value: 'grayscale', label: 'Grayscale' }, { value: 'protanopia', label: 'Red-Weak (Protanopia)' }, { value: 'deuteranopia', label: 'Green-Weak (Deuteranopia)' }, { value: 'tritanopia', label: 'Blue-Weak (Tritanopia)' }], desc: 'Changes the colors of SS5 to suit how you see them.' },
+            onOff('reduceMotion', 'Reduce Motion', 'Turns off animations and slides.'),
+            onOff('highContrast', 'High Contrast', 'Stronger colors and a clear outline on what you select.'),
+            { type: 'choice', key: 'bedtimeHour', label: 'Bedtime Reminder', options: [{ value: 0, label: 'Off' }, { value: 22, label: '22:00' }, { value: 23, label: '23:00' }, { value: 24, label: 'Midnight' }, { value: 1, label: '1:00' }], desc: 'A notification at this time to remind you it is late.' },
+            { type: 'choice', key: 'dailyLimitMinutes', label: 'Daily Play Limit', options: [{ value: 0, label: 'Off' }, { value: 60, label: '1 hour' }, { value: 120, label: '2 hours' }, { value: 180, label: '3 hours' }, { value: 240, label: '4 hours' }], desc: 'A notification once you have played this long today.' },
+            onOff('sessionSummary', 'Play Session Summary', 'When a game closes, a notification says how long you played.'),
+            { type: 'action', icon: 'keyboard', label: 'Keyboard Shortcuts', desc: 'Shows every shortcut. You can also press ? anywhere.', run: () => toggleShortcuts() },
+          ],
+        },
+      ],
+    },
+    {
       id: 'users',
       label: 'Users and Accounts',
       icon: 'fUsers',
@@ -939,19 +960,6 @@ export function buildSchema(router) {
             { type: 'choice', key: 'textSize', label: 'Interface Size', options: [{ value: 1, label: 'Standard' }, { value: 1.1, label: 'Large' }, { value: 1.2, label: 'Extra Large' }], desc: 'Makes the whole interface bigger: text, tiles and menus.' },
             onOff('readAloud', 'Read Aloud', 'SS5 says the name of what you select, with Windows’ voice.'),
             { type: 'choice', key: 'breakReminderHours', label: 'Break Reminder', options: [{ value: 0, label: 'Off' }, { value: 1, label: 'Every hour' }, { value: 2, label: 'Every 2 hours' }, { value: 3, label: 'Every 3 hours' }], desc: 'A notification suggests a break after you play this long.' },
-          ],
-        },
-        {
-          label: 'Comfort and Accessibility',
-          items: () => [
-            { type: 'choice', key: 'nightLight', label: 'Night Light', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }, { value: 'auto', label: 'From 21:00 to 7:00' }], desc: 'Warmer colors that are easier on the eyes at night.' },
-            { type: 'choice', key: 'colorFilter', label: 'Color Filter', options: [{ value: 'off', label: 'Off' }, { value: 'grayscale', label: 'Grayscale' }, { value: 'protanopia', label: 'Red-Weak (Protanopia)' }, { value: 'deuteranopia', label: 'Green-Weak (Deuteranopia)' }, { value: 'tritanopia', label: 'Blue-Weak (Tritanopia)' }], desc: 'Changes the colors of SS5 to suit how you see them.' },
-            onOff('reduceMotion', 'Reduce Motion', 'Turns off animations and slides.'),
-            onOff('highContrast', 'High Contrast', 'Stronger colors and a clear outline on what you select.'),
-            { type: 'choice', key: 'bedtimeHour', label: 'Bedtime Reminder', options: [{ value: 0, label: 'Off' }, { value: 22, label: '22:00' }, { value: 23, label: '23:00' }, { value: 24, label: 'Midnight' }, { value: 1, label: '1:00' }], desc: 'A notification at this time to remind you it is late.' },
-            { type: 'choice', key: 'dailyLimitMinutes', label: 'Daily Play Limit', options: [{ value: 0, label: 'Off' }, { value: 60, label: '1 hour' }, { value: 120, label: '2 hours' }, { value: 180, label: '3 hours' }, { value: 240, label: '4 hours' }], desc: 'A notification once you have played this long today.' },
-            onOff('sessionSummary', 'Play Session Summary', 'When a game closes, a notification says how long you played.'),
-            { type: 'action', icon: 'keyboard', label: 'Keyboard Shortcuts', desc: 'Shows every shortcut. You can also press ? anywhere.', run: () => toggleShortcuts() },
           ],
         },
         {
