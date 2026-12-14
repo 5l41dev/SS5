@@ -71,27 +71,37 @@ export function openProfile(startTab = 0) {
   const bgGame = byPlay[0] || all[0];
   const el = document.createElement('div');
   el.className = 'pf-screen';
+  let langName = navigator.language || 'en';
+  try { langName = new Intl.DisplayNames(['en'], { type: 'language' }).of(navigator.language) || langName; } catch {}
   el.innerHTML = `
     <div class="pf-bg" style="${bgGame ? `background-image:url('${escapeHtml(artUrl(bgGame, 'hero') || '')}')` : ''}"></div>
     <div class="pf-head">
-      ${avatarHtml('pf-av', me)}<i class="pf-dot"></i>
-      <div class="pf-names"><h1>${escapeHtml(me.name)}</h1><span>${escapeHtml(t('Online on SS5'))}${about ? ` &nbsp;|&nbsp; ${escapeHtml(about)}` : ''}</span></div>
-      <div class="pf-tools"><button class="pf-tool" data-tool="edit">${icon('edit')}<small>${escapeHtml(t('Edit Profile'))}</small></button></div>
+      <div class="pf-avwrap">${avatarHtml('pf-av', me)}<i class="pf-dot"></i></div>
+      <div class="pf-names"><h1>${escapeHtml(me.name)}</h1><span><em>${escapeHtml(state.settings.profileName || me.name)}</em> &nbsp;|&nbsp; ${icon('gamepad')} ${escapeHtml(t('Online on SS5'))}</span></div>
+      <div class="pf-lang">${icon('eye')} ${escapeHtml(langName)}</div>
     </div>
-    <nav class="pf-tabs">${TABS.map((x, i) => `<button class="pf-tab" data-i="${i}">${escapeHtml(t(x))}</button>`).join('')}</nav>
+    <div class="pf-navrow">
+      <nav class="pf-tabs">${TABS.map((x, i) => `<button class="pf-tab" data-i="${i}">${escapeHtml(t(x))}</button>`).join('')}</nav>
+      <div class="pf-tools">
+        <button class="pf-tool" data-tool="friends">${icon('user')}<small>${escapeHtml(t('Friends'))}</small></button>
+        <button class="pf-tool" data-tool="edit">${icon('edit')}<small>${escapeHtml(t('Edit Profile'))}</small></button>
+        <button class="pf-tool" data-tool="settings">${icon('sliders')}<small>${escapeHtml(t('Profile Settings'))}</small></button>
+      </div>
+    </div>
     <div class="pf-body"></div>
-    <div class="pf-hint"><span>L1 / R1 ${escapeHtml(t('Switch Tabs'))}</span></div>`;
+    <div class="pf-hint">${icon('psUser')}<span>${escapeHtml(t('Utilities'))}</span><kbd>L1</kbd>/<kbd>R1</kbd><span>${escapeHtml(t('Switch Tabs'))}</span></div>`;
   const body = el.querySelector('.pf-body');
   let tab = startTab;
   let items = [];
   let sel = -1; // -1 = the tab row is focused
+  let tool = -1; // >= 0: one of the buttons right of the tabs
   let trophyTotals = null;
   let friends = null;
 
   const focus = () => {
     el.querySelectorAll('.focused').forEach((x) => x.classList.remove('focused'));
     el.querySelectorAll('.pf-tab').forEach((x, i) => x.classList.toggle('on', i === tab));
-    const tgt = sel < 0 ? el.querySelectorAll('.pf-tab')[tab] : sel === items.length ? el.querySelector('.pf-tool') : items[sel];
+    const tgt = tool >= 0 ? el.querySelectorAll('.pf-tool')[tool] : sel < 0 ? el.querySelectorAll('.pf-tab')[tab] : items[sel];
     if (tgt) { tgt.classList.add('focused'); tgt.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
   };
 
@@ -101,17 +111,20 @@ export function openProfile(startTab = 0) {
       const tt = trophyTotals;
       const covers = all.slice(0, 3).map((g) => `<img src="${escapeHtml(pic(g))}" alt="">`).join('');
       const fr = friends?.friends || [];
+      const pts = tt ? tt.bronze * 15 + tt.silver * 30 + tt.gold * 90 + tt.platinum * 300 : 0;
+      const level = Math.max(1, Math.floor(Math.sqrt(pts / 6)) + 1);
       body.innerHTML = `<div class="pf-overview">
-        ${card('pf-c-trophy', `<div class="pf-tlevel">${icon('trophy')}<b>${tt ? tt.earned : '…'}</b><span class="pf-bar"><i style="width:${tt && tt.total ? Math.round((100 * tt.earned) / tt.total) : 0}%"></i></span><small>${tt && tt.total ? Math.round((100 * tt.earned) / tt.total) : 0}%</small></div>
-          <div class="pf-grades">${['platinum', 'gold', 'silver', 'bronze'].map((k) => `<span class="pf-g ${k}"><i></i>${tt ? tt[k] : '…'}</span>`).join('')}</div>
+        ${card('pf-c-trophy', `<div class="pf-tlevel"><img src="assets/trophies/level.png" alt=""><b>${tt ? level : '…'}</b></div>
+          <div class="pf-grades">${['platinum', 'gold', 'silver', 'bronze'].map((k) => `<span class="pf-g"><img src="assets/trophies/${k}.png" alt="${k}">${tt ? tt[k] : '…'}</span>`).join('')}</div>
           <div class="pf-foot">${escapeHtml(t('Trophies earned'))}:<b>${tt ? tt.earned : '…'}</b></div>`)}
-        ${card('pf-c-most', `<div class="pf-most">${byPlay.slice(0, 3).map((g) => `<div><img src="${escapeHtml(pic(g))}" alt=""><span>${escapeHtml(g.name)}<small>${fmtH(playtimeOf(g))}</small></span></div>`).join('') || `<span class="pf-dim">${escapeHtml(t('Nothing played yet'))}</span>`}</div><div class="pf-foot">${escapeHtml(t('Most played'))}</div>`)}
+        ${card('pf-c-acc', `<div class="pf-acc"><svg viewBox="0 0 160 84" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M24 26 43 37v22L24 70 5 59V37z"/><path d="M24 43c-4-5-11-1-7 5l7 7 7-7c4-6-3-10-7-5z" stroke-width="2.6"/><path d="M136 26l19 11v22l-19 11-19-11V37z"/><path d="M126 50h20M130 50c2-6 10-8 14-2M134 44l2-6" stroke-width="2.6"/><path d="M80 4l30 17v34L80 72 50 55V21z" fill="#0f1014"/><circle cx="80" cy="34" r="11"/><path d="M80 28l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="currentColor" stroke="none"/><path d="M73 44v14l7-5 7 5V44"/></svg></div><div class="pf-foot pf-foot-c">${escapeHtml(t('No accolades earned yet'))}</div>`)}
         ${card('pf-c-games', `<div class="pf-covers">${covers}</div><div class="pf-foot">${escapeHtml(t('Games'))}:<b>${all.length}</b></div>`)}
         ${card('pf-c-friends', `<div class="pf-faces">${fr.slice(0, 4).map((f) => (f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="">` : '<i></i>')).join('')}</div><div class="pf-foot">${escapeHtml(t('Friends'))}:<b>${friends ? fr.length : '…'}</b></div>`)}
-      </div>`;
+      </div>
+      <div class="pf-about-h">${escapeHtml(t('About'))}</div><div class="pf-about">${escapeHtml(about || t('Add a few words about you with Edit Profile.'))}</div>`;
       items = [...body.querySelectorAll('.pf-card')];
       items[0].onclick = () => (tab = 1, sel = -1, render());
-      items[1].onclick = () => (tab = 1, sel = -1, render());
+      items[1].onclick = () => {};
       items[2].onclick = () => (tab = 1, sel = -1, render());
       items[3].onclick = () => (tab = 2, sel = -1, render());
     } else if (tab === 1) {
@@ -145,16 +158,18 @@ export function openProfile(startTab = 0) {
   const cols = () => (tab === 0 ? 4 : tab === 2 ? 4 : 1);
   const ctl = mountOverlay(el, (a) => {
     if (a === 'back') { sfx.back?.(); ctl.close(); return true; }
-    if (a === 'l1' || a === 'r1') { tab = (tab + (a === 'r1' ? 1 : TABS.length - 1)) % TABS.length; sel = -1; sfx.move?.(); render(); return true; }
+    if (a === 'l1' || a === 'r1') { tab = (tab + (a === 'r1' ? 1 : TABS.length - 1)) % TABS.length; sel = -1; tool = -1; sfx.move?.(); render(); return true; }
     const c = cols();
-    if (sel < 0) {
-      if (a === 'left' || a === 'right') { tab = (tab + (a === 'right' ? 1 : TABS.length - 1)) % TABS.length; render(); }
-      else if (a === 'down' && items.length) sel = 0;
-      else if (a === 'up') sel = items.length; // Edit Profile
-      else if (a === 'confirm') { if (items.length) sel = 0; }
-    } else if (sel === items.length) {
-      if (a === 'down') sel = -1;
-      else if (a === 'confirm') editProfile(me, el.querySelector('.pf-tool')).then(() => { ctl.close(); openProfile(); });
+    const nTools = el.querySelectorAll('.pf-tool').length;
+    if (tool >= 0) {
+      if (a === 'left') tool = tool ? tool - 1 : (tab = TABS.length - 1, -1);
+      else if (a === 'right') tool = Math.min(nTools - 1, tool + 1);
+      else if (a === 'down' && items.length) { tool = -1; sel = 0; }
+      else if (a === 'confirm') { runTool(el.querySelectorAll('.pf-tool')[tool].dataset.tool); return true; }
+    } else if (sel < 0) {
+      if (a === 'left') tab = Math.max(0, tab - 1), render();
+      else if (a === 'right') { if (tab < TABS.length - 1) { tab++; render(); } else tool = 0; }
+      else if ((a === 'down' || a === 'confirm') && items.length) sel = 0;
     } else {
       if (a === 'up') sel = sel - c < 0 ? -1 : sel - c;
       else if (a === 'down') sel = Math.min(items.length - 1, sel + c);
@@ -167,7 +182,12 @@ export function openProfile(startTab = 0) {
     return true;
   }, { dimApp: true });
   el.querySelectorAll('.pf-tab').forEach((b) => (b.onclick = () => { tab = Number(b.dataset.i); sel = -1; render(); }));
-  el.querySelector('.pf-tool').onclick = () => editProfile(me, el.querySelector('.pf-tool')).then(() => { ctl.close(); openProfile(); });
+  function runTool(k) {
+    if (k === 'edit') editProfile(me, el.querySelector('[data-tool="edit"]')).then(() => { ctl.close(); openProfile(tab); });
+    else if (k === 'friends') { tab = 2; tool = -1; sel = -1; render(); }
+    else if (k === 'settings') { ctl.close(); emit('open-view', { name: 'settings', params: { category: 'users' } }); }
+  }
+  el.querySelectorAll('.pf-tool').forEach((b, i) => (b.onclick = () => { tool = i; runTool(b.dataset.tool); }));
   render();
 
   // Friends and trophy totals load in the background.
