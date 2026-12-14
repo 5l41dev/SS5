@@ -4,6 +4,39 @@
 // The text is English, translated like the rest of the interface (t()).
 
 export const NOTES = {
+  '1.0.3': {
+    from: '1.0.0',
+    sections: [
+      {
+        id: 'highlights',
+        icon: 'sparkle',
+        title: 'Your Profile',
+        items: [
+          ['A Profile Like the PS5', 'Trophy level, most played, games, friends and About Me. Change your name, picture and banner.'],
+          ['Online Status', 'Online, Busy or Appear Offline. Busy holds back pop-ups, like Do Not Disturb.'],
+        ],
+      },
+      {
+        id: 'friends',
+        icon: 'friends',
+        title: 'Friends and Game Base',
+        items: [
+          ['No Key Needed', 'Your Steam friends show up without a Steam Web API key.'],
+          ['Game Base', 'In the Control Center, and full screen with Parties, Friends, Friend Requests and Search.'],
+          ['Friends’ Profiles', 'See what your friends play, how long and since when they’re on Steam.'],
+        ],
+      },
+      {
+        id: 'system',
+        icon: 'power',
+        title: 'And More',
+        items: [
+          ['Trophies', 'Steam achievements as PS5 trophies, graded by how rare they are.'],
+          ['Accessibility', 'Night light, colour filters, reduce motion and high contrast in Settings › Accessibility.'],
+        ],
+      },
+    ],
+  },
   '2.0.0': {
     from: '1.0.0',
     sections: [
