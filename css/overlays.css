@@ -2901,7 +2901,7 @@ html.font-sst .pom-profile .pom-item {
    comes in as the trophy list does: the screen behind fades and shrinks to 0.97,
    then this one fades in and grows from 0.97 (css/library.css .ach-overlay). */
 .pf-screen {
-  background: #16191d;
+  background: #15191c;
   color: #fff;
   overflow: hidden;
   opacity: 0;
@@ -2928,11 +2928,11 @@ body.pf-back #views {
   left: 0;
   right: 0;
   top: 0;
-  height: 42%;
+  height: 56%;
   background: #22252c center 28% / cover no-repeat;
-  filter: brightness(0.5) saturate(0.95);
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  filter: brightness(0.55) saturate(0.95);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 34%, rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0.18) 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 34%, rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0.18) 84%, transparent 100%);
   transition: background-image 0.4s ease;
 }
 .pf-bg.none { background-image: none; opacity: 0.6; }
@@ -2953,7 +2953,7 @@ body.pf-back #views {
 .pf-head .pf-av .av-initial { font-size: 7rem; }
 .pf-avwrap .pf-dot { position: absolute; right: 1.1rem; bottom: 0.8rem; width: 2.5rem; height: 2.5rem; border: 0.35rem solid #16191d; background-clip: padding-box; }
 .pf-avwrap .pf-dot.st-invisible { border: 0; background: #16191d; padding: 0.2rem; }
-.pf-names { display: flex; flex-direction: column; gap: 1.5rem; padding-top: 0.4rem; }
+.pf-names { display: flex; flex-direction: column; gap: 2rem; margin-top: -0.6rem; }
 .pf-names h1 { margin: 0; font-size: 5.2rem; line-height: 1; font-weight: 300; letter-spacing: 0.02em; }
 .pf-sub { display: flex; align-items: center; gap: 1.2rem; font-size: 2.3rem; line-height: 1; color: #fffe; }
 .pf-sub em { font-style: italic; }
@@ -2964,7 +2964,7 @@ body.pf-back #views {
 
 /* Tabs and the three buttons on their right. */
 .pf-tabs { position: absolute; left: 14.2rem; top: 31.5rem; display: flex; gap: 0.6rem; }
-.pf-tab { --fx-r: 0.6rem; --fx-gap: 0.3rem; height: 8.1rem; padding: 0 3rem; background: none; border: 0.25rem solid transparent; border-radius: 0.6rem; color: #fff; font: inherit; font-size: 2.8rem; font-weight: 300; cursor: pointer; transition: border-color 0.2s ease; }
+.pf-tab { --fx-r: 0.6rem; --fx-gap: 0.3rem; height: 8.1rem; padding: 0 3rem; background: none; border: 0.25rem solid transparent; border-radius: 0.6rem; color: #fff; font: inherit; font-size: 2.95rem; font-weight: 300; cursor: pointer; transition: border-color 0.2s ease; }
 .pf-tab.on { border-color: #ffffffd9; }
 .pf-tab.focused { border-color: transparent; }
 .pf-tools { position: absolute; right: 17.8rem; top: 32.4rem; display: flex; gap: 6rem; }
@@ -2979,7 +2979,7 @@ body.pf-back #views {
 .pf-body::-webkit-scrollbar { display: none; }
 .pf-page { padding-top: 1rem; margin-top: -1rem; }
 .pf-overview { display: grid; grid-template-columns: repeat(4, 36.9rem); gap: 3.2rem; }
-.pf-card { --fx-r: 0.6rem; height: 45.5rem; background: #09090dea; border-radius: 0.6rem; cursor: pointer; overflow: visible; }
+.pf-card { --fx-r: 0.6rem; height: 45.5rem; background: rgba(5, 5, 9, 0.76); border-radius: 0.6rem; cursor: pointer; overflow: visible; }
 .pf-card > * { position: absolute; }
 .pf-foot { left: 3.2rem; top: 34.5rem; display: flex; flex-direction: column; font-size: 2.6rem; line-height: 4rem; font-weight: 300; }
 .pf-foot b { font-weight: 300; }
@@ -3011,7 +3011,7 @@ body.pf-back #views {
 .pf-faces > :first-child { margin-left: 0; }
 
 .pf-about-h { margin: 7.4rem 0 1.6rem; font-size: 2.4rem; font-weight: 300; color: #fffd; }
-.pf-about { background: #0c0b0e; border-radius: 0.4rem; padding: 3rem 3.2rem; min-height: 6rem; font-size: 2.4rem; font-weight: 300; }
+.pf-about { background: rgba(8, 7, 10, 0.8); border-radius: 0.4rem; padding: 3rem 3.2rem; min-height: 6rem; font-size: 2.4rem; font-weight: 300; }
 
 /* Games: recently played with their trophy summary. */
 .pf-list-head { display: flex; justify-content: space-between; font-size: 2.4rem; color: #fffd; padding: 0 0 2rem; }
@@ -3027,7 +3027,7 @@ body.pf-back #views {
 
 /* Friends: cards with the picture and status. */
 .pf-friends { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.2rem; }
-.pf-friend { --fx-r: 0.6rem; background: #09090dea; border-radius: 0.6rem; height: 33rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1rem; padding: 2.6rem 2rem; cursor: pointer; }
+.pf-friend { --fx-r: 0.6rem; background: rgba(5, 5, 9, 0.76); border-radius: 0.6rem; height: 33rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1rem; padding: 2.6rem 2rem; cursor: pointer; }
 .pf-fpic { position: absolute; top: 3.6rem; left: 50%; transform: translateX(-50%); }
 .pf-fpic img, .pf-noface { display: block; width: 15rem; height: 15rem; border-radius: 50%; object-fit: cover; background: #b9bcc4; }
 .pf-st { position: absolute; right: 0.8rem; bottom: 0.8rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 0.35rem solid #09090d; box-sizing: border-box; background: #3ac65a; }
@@ -3069,7 +3069,7 @@ body.pf-back #views {
 .pf-down .pf-hints { opacity: 1; }
 .pf-about.fx { --fx-r: 0.4rem; cursor: pointer; }
 .pf-popped .pf-stage { filter: blur(0.45rem); }
-.pf-popped .pf-bg { filter: brightness(0.5) saturate(0.95) blur(0.45rem); }
+.pf-popped .pf-bg { filter: brightness(0.55) saturate(0.95) blur(0.45rem); }
 .pf-popped .pf-hints { opacity: 0; }
 .pf-pop-dim { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 3; }
 .pf-popped .pf-pop-dim { opacity: 0.5; }
