@@ -291,7 +291,7 @@ export function openProfile(startTab = 0) {
         ? `<div class="pf-list-head"><span>${escapeHtml(t('Online'))}: ${onl} <i class="pf-dimsep">/</i> ${fr.length}</span></div><div class="pf-friends">${fr.map((f) => `<div class="pf-friend fx" data-id="${escapeHtml(f.id)}"><span class="pf-fpic">${f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="">` : '<i class="pf-noface"></i>'}<em class="pf-st ${escapeHtml(f.state)}"></em></span><b>${escapeHtml(f.name)}</b><small>${f.state === 'offline' ? '' : SVG.console}${escapeHtml(f.game ? f.game : f.state === 'offline' ? t('Offline') : t('Online on Steam'))}</small></div>`).join('')}</div>`
         : `<div class="pf-empty"><h3>${escapeHtml(friends ? t('No friends to show') : t('Loading…'))}</h3><p>${escapeHtml(friends?.error || t('Your Steam friends appear here.'))}</p></div>`;
       items = [...page.querySelectorAll('.pf-friend')];
-      items.forEach((x) => (x.onclick = () => api.steamFriendOpen?.('profile', x.dataset.id)));
+      items.forEach((x) => (x.onclick = () => openFriendProfile(fr.find((f) => f.id === x.dataset.id))));
     } else {
       page.innerHTML = `<div class="pf-empty"><h3>${escapeHtml(t('Nothing shared yet'))}</h3><p>${escapeHtml(t('Media you’ve captured will appear here.'))}</p><button class="pf-btn fx">${SVG.gallery}<span>${escapeHtml(t('Go to Media Gallery'))}</span></button></div>`;
       items = [page.querySelector('.pf-btn')];
@@ -513,5 +513,137 @@ export function openProfile(startTab = 0) {
     trophyTotals = tt;
     if (!ctl.closed && tab === 0) render();
   });
+  return ctl;
+}
+
+/* ---------- A friend's profile (their public Steam profile, PS5 layout) ---------- */
+
+const art = (appid, kind) => `/api/steam/art/${appid}/${kind}`;
+const SVG_CHAT = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5C3 4.1 4.1 3 5.5 3h9C15.9 3 17 4.1 17 5.5v6c0 1.4-1.1 2.5-2.5 2.5H9l-4 3.5V14h0c-1.1-.2-2-1.2-2-2.5z"/><path d="M19 8.5c1.1.2 2 1.2 2 2.5v5c0 1.3-.9 2.3-2 2.5v3l-3.6-3H11c-1 0-1.9-.6-2.3-1.5H15c2.2 0 4-1.8 4-4z" opacity=".75"/></svg>';
+const SVG_STEAM = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.96 9.1l5.36 2.2a2.8 2.8 0 0 1 1.6-.5h.15l2.4-3.47V9.3a3.8 3.8 0 1 1 3.8 3.8h-.09l-3.4 2.44v.13a2.85 2.85 0 0 1-5.65.53L2.4 14.9A10 10 0 1 0 12 2zm-4.3 15.2-1.23-.5a2.13 2.13 0 1 0 1.15-2.9l1.27.52a1.57 1.57 0 1 1-1.2 2.9zm9.5-7.9a2.53 2.53 0 1 0-2.53 2.53 2.53 2.53 0 0 0 2.53-2.53zm-4.42 0a1.9 1.9 0 1 1 1.9 1.9 1.9 1.9 0 0 1-1.9-1.9z"/></svg>';
+
+let friendOpen = null;
+/** Opens a Steam friend's profile, laid out as the PS5 shows another player's. `f`: { id, name, avatar, state, game }. */
+export async function openFriendProfile(f) {
+  if (!f || !/^\d{17}$/.test(String(f.id))) return null;
+  if (friendOpen && !friendOpen.closed) return friendOpen;
+  let p = { ...f, mostPlayed: [] };
+  const el = document.createElement('div');
+  el.className = 'overlay pf-screen pf-friendview';
+  el.innerHTML = `
+    <div class="pf-bg none"></div>
+    <div class="pf-stage">
+    <div class="pf-head"></div>
+    <nav class="pf-tabs"><button class="pf-tab fx on" data-i="0">${escapeHtml(t('Overview'))}</button><button class="pf-tab fx" data-i="1">${escapeHtml(t('Games'))}</button></nav>
+    <div class="pf-tools">
+      <button class="pf-tool fx" data-tool="message">${SVG_CHAT}<small>${escapeHtml(t('Send Message'))}</small></button>
+      <button class="pf-tool fx" data-tool="steam">${SVG_STEAM}<small>${escapeHtml(t('View on Steam'))}</small></button>
+    </div>
+    <div class="pf-body"><div class="pf-page"></div></div>
+    </div>
+    <div class="pf-hints"></div>`;
+  const bg = el.querySelector('.pf-bg');
+  const head = el.querySelector('.pf-head');
+  const body = el.querySelector('.pf-body');
+  const tabEls = [...el.querySelectorAll('.pf-tab')];
+  const toolEls = [...el.querySelectorAll('.pf-tool')];
+  renderHints(el.querySelector('.pf-hints'), [[['l1', 'r1'], 'Switch Tabs'], ['back', 'Back']]);
+  let tab = 0, zone = 'tabs', tool = 0, sel = 0, items = [], loading = true, failed = '';
+
+  const statusLine = () => (p.game ? `${t('Playing')} <b class="pf-playing">${escapeHtml(p.game)}</b>` : escapeHtml(p.state === 'offline' ? (p.stateMessage && !/^offline$/i.test(p.stateMessage) ? p.stateMessage : t('Offline')) : t('Online on Steam')));
+  function paintHead() {
+    const banner = p.gameId || p.mostPlayed[0]?.appid;
+    if (banner) { bg.style.backgroundImage = `url("${art(banner, 'hero')}")`; bg.classList.remove('none'); }
+    const st = p.game || p.state !== 'offline' ? 'online' : 'invisible';
+    head.innerHTML = `<div class="pf-avwrap"><span class="avatar pf-av">${p.avatar ? `<img class="av-img" src="${escapeHtml(p.avatar)}" alt="">` : `<span class="av-initial">${escapeHtml((p.name || '?')[0].toUpperCase())}</span>`}</span>${p.state === 'offline' && !p.game ? '' : statusDot(st, 'pf-dot')}</div>
+      <div class="pf-names"><h1>${escapeHtml(p.name || '')}</h1><div class="pf-sub">${p.realname ? `<em>${escapeHtml(p.realname)}</em><span class="pf-sep"></span>` : ''}${p.state === 'offline' && !p.game ? '' : SVG.console}<span class="pf-online">${statusLine()}</span></div></div>`;
+  }
+  const card = (cls, inner) => `<div class="pf-card fx ${cls}">${inner}</div>`;
+  function render(animate = false) {
+    const page = document.createElement('div');
+    page.className = 'pf-page';
+    const mp = p.mostPlayed || [];
+    const cover = (g) => art(g.appid, 'capsule');
+    if (tab === 0) {
+      const hours = mp.reduce((n, g) => n + g.hours, 0);
+      page.innerHTML = `<div class="pf-overview">
+        ${card('pf-c-status', `<div class="pf-fstate">${p.game && p.gameId ? `<img src="${escapeHtml(cover({ appid: p.gameId }))}" alt="">` : `<span class="pf-bigdot ${p.state === 'offline' && !p.game ? 'off' : ''}"></span>`}<b>${statusLine()}</b></div><div class="pf-foot"><b>${escapeHtml(t('Status'))}</b></div>`)}
+        ${card('pf-c-most', `<div class="pf-most">${mp.slice(0, 3).map((g) => `<div class="pf-mrow"><img src="${escapeHtml(g.appid ? cover(g) : g.logo)}" alt=""><span><b>${escapeHtml(g.name)}</b><small>${escapeHtml(t('{n} hours', { n: Math.round(g.hours * 10) / 10 }))}</small></span></div>`).join('') || `<span class="pf-dim">${escapeHtml(loading ? t('Loading…') : p.priv ? t('This profile is private') : t('Nothing played recently'))}</span>`}</div><div class="pf-foot"><b>${escapeHtml(t('Most played'))}</b></div>`)}
+        ${card('pf-c-games', `<div class="pf-covers">${mp.filter((g) => g.appid).slice(0, 3).map((g) => `<img src="${escapeHtml(cover(g))}" alt="">`).join('')}</div><div class="pf-foot"><span>${escapeHtml(t('Hours played'))}:</span><b>${loading ? '–' : Math.round(hours * 10) / 10}</b></div>`)}
+        ${card('pf-c-since', `<div class="pf-since">${SVG_STEAM}${p.location ? `<small>${escapeHtml(p.location)}</small>` : ''}</div><div class="pf-foot"><span>${escapeHtml(t('Member since'))}:</span><b>${escapeHtml(p.memberSince || '–')}</b></div>`)}
+      </div>
+      <div class="pf-about-h">${escapeHtml(t('About'))}</div><div class="pf-about"><span class="pf-about-text">${escapeHtml(failed || p.summary || p.headline || (loading ? t('Loading…') : t('No about yet.')))}</span></div>`;
+      items = [...page.querySelectorAll('.pf-card')];
+      items.forEach((c) => (c.onclick = () => switchTab(1)));
+    } else {
+      page.innerHTML = `<div class="pf-list-head"><span>${escapeHtml(t('Most played'))}</span></div><div class="pf-list">${mp.map((g) => `<div class="pf-row fx fx-in"><img src="${escapeHtml(g.appid ? cover(g) : g.logo)}" alt=""><div class="pf-rname"><b>${escapeHtml(g.name)}</b><small>${escapeHtml(t('Total play hours'))}: ${Math.round(g.hours * 10) / 10}</small></div></div>`).join('') || `<div class="pf-empty"><h3>${escapeHtml(p.priv ? t('This profile is private') : t('No games to show'))}</h3></div>`}</div>`;
+      items = [...page.querySelectorAll('.pf-row')];
+    }
+    if (animate) page.classList.add('pf-swap');
+    body.replaceChildren(page);
+    if (sel >= items.length) sel = Math.max(0, items.length - 1);
+    if (zone === 'body' && !items.length) zone = 'tabs';
+    focus();
+  }
+  const focusEl = () => (zone === 'tabs' ? tabEls[tab] : zone === 'tools' ? toolEls[tool] : items[sel]);
+  function focus() {
+    el.querySelectorAll('.focused').forEach((x) => x.classList.remove('focused'));
+    tabEls.forEach((x, i) => x.classList.toggle('on', i === tab));
+    focusEl()?.classList.add('focused');
+  }
+  function switchTab(i) { if (i === tab) return; tab = i; sel = 0; zone = 'tabs'; sfx.move(); render(true); }
+  function runTool(k) { api.steamFriendsOpen?.(k === 'message' ? 'message' : 'profile', p.id); }
+  const edge = (dir) => { bump(focusEl(), dir); sfx.bump(); };
+  const cols = () => (tab === 0 ? 4 : 1);
+  const ctl = mountOverlay(el, (a) => {
+    if (a === 'back') { sfx.back(); ctl.close(); return true; }
+    if (a === 'l1' || a === 'r1') { switchTab(tab ? 0 : 1); return true; }
+    const before = focusEl();
+    if (zone === 'tabs') {
+      if (a === 'left') tab ? switchTab(0) : edge('left');
+      else if (a === 'right') { if (!tab) switchTab(1); else { zone = 'tools'; tool = 0; } }
+      else if (a === 'down' || a === 'confirm') items.length ? ((zone = 'body'), (sel = 0)) : edge('down');
+      else edge('up');
+    } else if (zone === 'tools') {
+      if (a === 'left') tool ? tool-- : (zone = 'tabs');
+      else if (a === 'right') tool < toolEls.length - 1 ? tool++ : edge('right');
+      else if (a === 'down') items.length ? ((zone = 'body'), (sel = Math.min(items.length - 1, cols() - 1))) : edge('down');
+      else if (a === 'confirm') { pressRing(); sfx.select(); runTool(toolEls[tool].dataset.tool); return true; }
+      else edge('up');
+    } else {
+      const c = cols();
+      if (a === 'up') sel - c < 0 ? (zone = 'tabs') : (sel -= c);
+      else if (a === 'down') sel + c < items.length ? (sel += c) : edge('down');
+      else if (a === 'left') sel % c ? sel-- : edge('left');
+      else if (a === 'right') sel % c < c - 1 && sel + 1 < items.length ? sel++ : edge('right');
+      else if (a === 'confirm') { pressRing(); sfx.select(); const it = items[sel]; setTimeout(() => it?.click(), 120); return true; }
+    }
+    if (focusEl() !== before) { sfx.move(); focus(); }
+    return true;
+  }, {
+    closeDelay: 340,
+    onClose: () => {
+      document.body.classList.remove('pf-open');
+      document.body.classList.add('pf-back');
+      setTimeout(() => { if (!document.body.classList.contains('pf-open')) document.body.classList.remove('pf-back'); }, 460);
+    },
+  });
+  friendOpen = ctl;
+  document.body.classList.remove('pf-back');
+  document.body.classList.add('pf-open');
+  tabEls.forEach((b, i) => (b.onclick = () => { zone = 'tabs'; switchTab(i); focus(); }));
+  toolEls.forEach((b, i) => (b.onclick = () => { zone = 'tools'; tool = i; focus(); runTool(b.dataset.tool); }));
+  sfx.open();
+  paintHead();
+  render();
+  el.querySelector('.pf-page')?.classList.add('pf-enter');
+  try {
+    const r = await fetch(`/api/steam/profile/${p.id}`);
+    const d = await r.json();
+    if (!r.ok) failed = t(d.error || 'This profile is private.');
+    else p = { ...p, ...d, avatar: d.avatar || p.avatar, name: d.name || p.name };
+  } catch { failed = t('Steam did not answer. Try again in a moment.'); }
+  loading = false;
+  if (!ctl.closed) { paintHead(); render(); }
   return ctl;
 }

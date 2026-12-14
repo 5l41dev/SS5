@@ -1719,6 +1719,7 @@ export class QuickMenu {
     const choice = await optionsMenu({ title: f.name, anchor, items });
     if (!choice) return;
     this.close();
+    if (choice.id === 'profile') return import('../ui/profileview.js').then((m) => m.openFriendProfile(f));
     await openFriend(choice.id, f.id);
   }
 

@@ -543,6 +543,86 @@ async function storeInfo(appid, cc) {
   };
 }
 
+/* ---------- Friends without a key: the Steam client's own list on this PC, and each friend's public profile ---------- */
+
+const xmlCache = new Map(); // steamid -> { at, data }
+const avatarCache = new Map(); // hash -> image
+const xmlTag = (x, tag) => {
+  const m = new RegExp(`<${tag}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${tag}>`).exec(x);
+  return m ? m[1].trim() : '';
+};
+const unhtml = (v) => String(v || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+
+/** A friend's public Steam profile (steamcommunity.com, no key): status, game, about, most played. */
+async function publicProfile(id, maxAge = 60000) {
+  const hit = xmlCache.get(id);
+  if (hit && Date.now() - hit.at < maxAge) return hit.data;
+  const x = (await request(`https://steamcommunity.com/profiles/${id}/?xml=1`, { max: 2 * 1024 * 1024 })).body.toString();
+  if (!/<profile>/.test(x)) throw new Error('No profile');
+  const online = xmlTag(x, 'onlineState');
+  const game = xmlTag(x, 'inGameInfo') ? unhtml(xmlTag(xmlTag(x, 'inGameInfo'), 'gameName')) : '';
+  const link = /<gameLink>.*?\/app\/(\d+)/.exec(x);
+  const most = [...x.matchAll(/<mostPlayedGame>([\s\S]*?)<\/mostPlayedGame>/g)].map((m) => ({
+    name: unhtml(xmlTag(m[1], 'gameName')),
+    logo: xmlTag(m[1], 'gameLogo') || xmlTag(m[1], 'gameIcon'),
+    appid: (/\/apps\/(\d+)\//.exec(xmlTag(m[1], 'gameLogo') || '') || [])[1] || (/\/app\/(\d+)/.exec(xmlTag(m[1], 'gameLink')) || [])[1] || null,
+    hours: Number(xmlTag(m[1], 'hoursOnRecord').replace(/,/g, '')) || 0,
+  }));
+  const data = {
+    id,
+    name: unhtml(xmlTag(x, 'steamID')),
+    avatar: (/([0-9a-f]{40})_full/i.exec(xmlTag(x, 'avatarFull')) || [])[1] ? `/api/steam/avatar/${/([0-9a-f]{40})_full/i.exec(xmlTag(x, 'avatarFull'))[1].toLowerCase()}` : null,
+    state: online === 'in-game' ? 'online' : online === 'online' ? 'online' : 'offline',
+    game: game || null,
+    gameId: link ? link[1] : null,
+    stateMessage: unhtml(xmlTag(x, 'stateMessage')),
+    priv: xmlTag(x, 'privacyState') !== 'public',
+    memberSince: unhtml(xmlTag(x, 'memberSince')),
+    location: unhtml(xmlTag(x, 'location')),
+    realname: unhtml(xmlTag(x, 'realname')),
+    summary: unhtml(xmlTag(x, 'summary')),
+    headline: unhtml(xmlTag(x, 'headline')),
+    level: null,
+    mostPlayed: most,
+  };
+  xmlCache.set(id, { at: Date.now(), data });
+  return data;
+}
+
+/** The friends the Steam client keeps for this account on this PC (localconfig.vdf), with their public status. */
+async function localFriendsList(account) {
+  const root = await steamPath();
+  const own = String(BigInt(account.steamid) - STEAMID64_BASE);
+  let fr = {};
+  try {
+    const cfg = parseVdf(await fsp.readFile(path.join(root, 'userdata', own, 'config', 'localconfig.vdf'), 'utf8'));
+    fr = lower(lower(cfg.UserLocalConfigStore).friends) || {};
+  } catch {
+    return { configured: true, status: 'ok', available: true, friends: [], online: 0, updated: Date.now(), source: 'local' };
+  }
+  const base = [];
+  for (const [k, v] of Object.entries(fr)) {
+    if (!/^\d+$/.test(k) || k === own || !v || typeof v !== 'object') continue;
+    const f = lower(v);
+    const hash = /^[0-9a-f]{40}$/i.test(f.avatar || '') && !/^0+$/.test(f.avatar) ? f.avatar : null;
+    base.push({ id: String(BigInt(k) + STEAMID64_BASE), name: f.name || k, avatar: hash ? `/api/steam/avatar/${hash.toLowerCase()}` : null, state: 'offline', game: null, gameId: null });
+  }
+  // Their status from their public profiles, a few at a time.
+  let i = 0;
+  const work = async () => {
+    while (i < base.length) {
+      const f = base[i++];
+      try {
+        const p = await publicProfile(f.id);
+        Object.assign(f, { name: p.name || f.name, avatar: p.avatar || f.avatar, state: p.state, game: p.game, gameId: p.gameId, stateMessage: p.stateMessage });
+      } catch {}
+    }
+  };
+  await Promise.all([work(), work(), work(), work()]);
+  base.sort((a, b) => (a.state === 'offline') - (b.state === 'offline') || !!b.game - !!a.game || a.name.localeCompare(b.name));
+  return { configured: true, status: 'ok', available: true, friends: base, online: base.filter((f) => f.state !== 'offline').length, updated: Date.now(), source: 'local' };
+}
+
 /* ---------- Friends (needs the user's Steam Web API key) ---------- */
 
 const PERSONA = { 0: 'offline', 1: 'online', 2: 'busy', 3: 'away', 4: 'snooze', 5: 'online', 6: 'online' };
@@ -550,7 +630,7 @@ async function friends() {
   const account = await activeAccount();
   const config = await readJson(configFile(), {});
   if (!account) return { configured: false, status: 'unconfigured', friends: [], online: 0 };
-  if (!config.apiKey) return { configured: false, status: 'unconfigured', friends: [], online: 0, error: 'Add a Steam Web API key in Settings › Users and Accounts to see your friends.' };
+  if (!config.apiKey) return localFriendsList(account);
   const k = encodeURIComponent(config.apiKey);
   try {
     const fl = JSON.parse((await request(`https://api.steampowered.com/ISteamUser/GetFriendList/v1/?key=${k}&steamid=${account.steamid}&relationship=friend&format=json`)).body.toString());
@@ -940,6 +1020,8 @@ async function api(req, res, url) {
     return send(res, 200, { status: m0[1] });
   }
   if (p === '/api/steam/friends') return send(res, 200, await friends());
+  m0 = /^\/api\/steam\/profile\/(\d{17})$/.exec(p);
+  if (m0) { try { return send(res, 200, await publicProfile(m0[1], 30000)); } catch { return send(res, 404, { error: 'This profile is private or Steam did not answer.' }); } }
   if (p === '/api/system/storage') return send(res, 200, await storageInfo());
   if (p === '/api/system/phone') {
     const config = await readJson(configFile(), {});
@@ -1027,6 +1109,20 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/steam/games') return send(res, 200, await library());
+
+  // Friends' pictures, fetched from Steam's avatar server (the page may only show images from here).
+  let mA = /^\/api\/steam\/avatar\/([0-9a-f]{40})$/.exec(p);
+  if (mA) {
+    let img = avatarCache.get(mA[1]);
+    if (!img) {
+      try {
+        const r = await request(`https://avatars.steamstatic.com/${mA[1]}_full.jpg`, { max: 1024 * 1024 });
+        if (r.status === 200 && /^image\//.test(r.headers['content-type'] || '')) { img = r.body; avatarCache.set(mA[1], img); if (avatarCache.size > 500) avatarCache.delete(avatarCache.keys().next().value); }
+      } catch {}
+    }
+    if (!img) return send(res, 404, { error: 'No picture' });
+    return send(res, 200, img, imageType(img), { 'Cache-Control': 'public, max-age=86400' });
+  }
 
   let m = /^\/api\/steam\/art\/(\d{1,10})\/(capsule|hero|logo|banner|icon)$/.exec(p);
   if (m) {

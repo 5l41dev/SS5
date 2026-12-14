@@ -3106,3 +3106,13 @@ body.pf-back #views {
 .pf-pic .pf-pop-hints { align-self: stretch; }
 .pf-dimsep { font-style: normal; opacity: 0.5; margin: 0 0.6rem; }
 .pf-sub .pf-online { opacity: 0.6; }
+
+/* A friend's profile: their status, and how long they've been on Steam. */
+.pf-fstate { position: absolute; left: 3rem; right: 3rem; top: 6rem; display: flex; flex-direction: column; align-items: center; gap: 2.4rem; text-align: center; font-size: 2.6rem; font-weight: 300; }
+.pf-fstate b { font-weight: 300; }
+.pf-fstate img { width: 12rem; height: 18rem; object-fit: cover; border-radius: 0.4rem; }
+.pf-bigdot { width: 6rem; height: 6rem; border-radius: 50%; background: #3ac65a; margin-top: 4rem; }
+.pf-bigdot.off { background: transparent; border: 0.4rem dotted #fff8; box-sizing: border-box; }
+.pf-since { position: absolute; left: 3rem; right: 3rem; top: 8rem; display: flex; flex-direction: column; align-items: center; gap: 2rem; color: #fffc; font-size: 2.2rem; }
+.pf-since svg { width: 9rem; height: 9rem; opacity: 0.85; }
+.pf-friendview .pf-tools { gap: 6rem; }
