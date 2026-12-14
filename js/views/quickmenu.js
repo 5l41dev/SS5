@@ -276,6 +276,7 @@ export class QuickMenu {
       g ? { id: 'game', game: g, label: g.name, panel: () => this.gamePanel(g) } : null,
       { id: 'library', icon: 'library', label: 'Game Library', run: () => (close(), this.router.open('library')) },
       { id: 'notifications', icon: 'bell', label: 'Notifications', panel: () => this.notificationsPanel() },
+      { id: 'party', icon: 'party', label: 'Game Base', panel: () => this.gameBasePanel() },
       { id: 'search', icon: 'search', label: 'Search', run: () => (close(), this.router.openSearch()) },
       { id: 'sound', icon: 'volume', label: 'Sound', panel: () => this.soundPanel() },
       { id: 'display', icon: 'display', label: 'Screen', panel: () => this.displayPanel() },
@@ -1187,7 +1188,7 @@ export class QuickMenu {
       const av = f.avatar ? `<img src="${escapeHtml(f.avatar)}" alt="" loading="lazy">` : avatarFor({ id: f.id, name: f.name });
       const dot = f.state === 'offline' ? '' : `<i class="gb-status ${f.state}"></i>`;
       put(
-        `<span class="gb-av">${av}${dot}</span><span class="qp-text"><span class="gb-name">${escapeHtml(f.name)}</span><span class="gb-pres">${f.game ? icon('gamepad') : ''}<span>${escapeHtml(presenceText(f))}</span></span></span><i class="gb-sep"></i>`
+        `<span class="gb-av">${av}${dot}</span><span class="qp-text"><span class="gb-name">${escapeHtml(f.name)}</span><span class="gb-pres">${f.state !== 'offline' || f.game ? '<img class="gb-console" src="assets/icons/console.png" alt="">' : ''}<span>${escapeHtml(presenceText(f))}</span></span></span><i class="gb-sep"></i>`
       );
       return;
     }
@@ -1692,7 +1693,7 @@ export class QuickMenu {
           search: true,
           cls: 'gb-search-row',
           buttons: () => [
-            { label: this.friendFilter ? t('“{q}”', { q: this.friendFilter }) : 'Search Friends', run: () => this.searchFriends() },
+            { label: this.friendFilter ? t('“{q}”', { q: this.friendFilter }) : 'Search for Players', run: () => this.searchFriends() },
             { icon: 'friendsCard', label: 'Open Steam Friends', run: () => openFriend('friends') },
           ],
         },

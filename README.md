@@ -44,6 +44,13 @@ Press the PS button (or `Ctrl+Alt+Home`) from anywhere for games, notifications,
 
 ![Control Center](docs/screenshots/control-center.gif)
 
+### Profile
+Your PS5-style profile: trophy level, most played, games, friends and About Me, with a banner from your favourite game. Change your online status (Online, Busy, Appear Offline), your name, picture and banner, and open your friends' profiles.
+
+![Profile](docs/screenshots/profile.jpg)
+
+![Online status](docs/screenshots/profile-status.jpg)
+
 ### Game Library
 Your whole collection in a grid, with sorting, filters and favorites.
 
@@ -72,7 +79,10 @@ Everything is adjustable: look, sound, startup, notifications, controllers, twea
 - Random game picker, weekly stats, today's playtime and storage overview.
 
 **Social and system**
-- Steam friends with online and in-game alerts, chat and profile shortcuts, and your own online status.
+- Steam friends with online and in-game alerts, chat and profile shortcuts. **No Web API key needed**: SS5 reads the friends list Steam keeps on your PC and each friend's public profile.
+- **Game Base** in the Control Center: friends online first, then offline, with their game, as on the PS5.
+- **Profiles like the PS5**: your own (Overview, Games, Friends, Shared tabs, trophy level, About Me, banner, View Profile Picture, sort your games) and your friends' (status, most played, member since, About, Send Message).
+- Online status with the PS5's three: Online, Busy (works as Do Not Disturb) and Appear Offline. Shows **Playing** with the game while one runs.
 - Do Not Disturb, sleep / restart / shut down, and a "turn off the PC in…" timer.
 - Controller test, settings backup and restore.
 

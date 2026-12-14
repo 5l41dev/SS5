@@ -2017,7 +2017,6 @@ html.font-sst .qm-panel:not(.gamebase) .qp-section {
 
 .gb-name {
   font-size: 3.1rem;
-  font-style: italic;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2045,9 +2044,13 @@ html.font-sst .qm-panel:not(.gamebase) .qp-section {
   color: rgba(255, 255, 255, 0.7);
 }
 
-.qp-row.t-friend.off .gb-av,
-.qp-row.t-friend.off .qp-text {
-  opacity: 0.55;
+.gb-pres .gb-console {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  object-fit: contain;
+  opacity: 0.7;
+  filter: grayscale(1);
 }
 
 /* A thin line between friends, from the name on (as on the PS5). */
