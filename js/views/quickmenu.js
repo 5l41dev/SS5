@@ -810,6 +810,7 @@ export class QuickMenu {
     if (!this.hints) return;
     let list = [['options', 'Customize']];
     if (this.customizing) list = [];
+    else if (this.baseTab('friends')) list = [['options', 'Options']];
     else if (this.panel && this.panel.player) {
       const m = sys.media;
       list = m && m.active ? [['x', m.status === 'Playing' ? 'Pause' : 'Play'], ['options', 'Options']] : [['options', 'Options']];
@@ -1637,7 +1638,7 @@ export class QuickMenu {
   friendsSig() {
     const st = steam.state;
     if (!st) return 'none';
-    return `${st.configured}|${st.status}|${st.updated ? 1 : 0}|${this.friendFilter || ''}|${friendsList().map((f) => `${f.id}:${f.state === 'offline' ? 0 : 1}`).join(',')}`;
+    return `${st.configured}|${st.status}|${st.updated ? 1 : 0}|${this.friendFilter || ''}|${this.friendSort || ''}|${friendsList().map((f) => `${f.id}:${f.state === 'offline' ? 0 : 1}`).join(',')}`;
   }
 
   /** Friends changed: rebuild when who is where changed, else repaint the rows. */
@@ -1676,8 +1677,10 @@ export class QuickMenu {
     }
     const q = (this.friendFilter || '').toLowerCase();
     const list = friendsList().filter((f) => !q || f.name.toLowerCase().includes(q));
-    const online = list.filter((f) => f.state !== 'offline');
-    const offline = list.filter((f) => f.state === 'offline');
+    const byName = this.friendSort === 'name';
+    if (byName) list.sort((a, b) => a.name.localeCompare(b.name));
+    const online = byName ? [] : list.filter((f) => f.state !== 'offline');
+    const offline = byName ? [] : list.filter((f) => f.state === 'offline');
     const row = (f) => ({
       type: 'friend',
       friend: () => friendsList().find((x) => x.id === f.id) || f,
@@ -1694,13 +1697,17 @@ export class QuickMenu {
           cls: 'gb-search-row',
           buttons: () => [
             { label: this.friendFilter ? t('“{q}”', { q: this.friendFilter }) : 'Search for Players', run: () => this.searchFriends() },
-            { icon: 'friendsCard', label: 'Open Steam Friends', run: () => openFriend('friends') },
+            { icon: 'friendsCard', label: 'View All Friends', run: () => this.allFriends() },
           ],
         },
-        { type: 'section', label: t('Online: {n}', { n: online.length }) },
-        ...online.map(row),
-        offline.length ? { type: 'section', label: t('Offline: {n}', { n: offline.length }) } : null,
-        ...offline.map(row),
+        ...(byName
+          ? [{ type: 'section', label: t('All friends: {n}', { n: list.length }) }, ...list.map(row)]
+          : [
+              { type: 'section', label: t('Online: {n}', { n: online.length }) },
+              ...online.map(row),
+              offline.length ? { type: 'section', label: t('Offline: {n}', { n: offline.length }) } : null,
+              ...offline.map(row),
+            ]),
       ].filter(Boolean),
     };
   }
@@ -1712,11 +1719,35 @@ export class QuickMenu {
     if (this.panelIs('party')) this.rebuildPanel();
   }
 
+  /** All your friends, big, as the PS5's full-screen Game Base (your profile's Friends tab). */
+  allFriends() {
+    this.close();
+    import('../ui/profileview.js').then((m) => m.openProfile(2));
+  }
+
+  /** The Friends tab's Options (PS5): how to sort them, all of them big, and Steam's own list. */
+  async friendsOptions() {
+    sfx.open?.();
+    const sort = this.friendSort || 'online';
+    await optionsMenu({
+      title: t('Friends'),
+      items: [
+        { label: 'Sort By', icon: 'sliders', submenu: true, run: async () => {
+          const c = await optionsMenu({ items: [['online', 'Online - Offline'], ['name', 'Alphabetical']].map(([value, label]) => ({ value, label, checked: sort === value })) });
+          if (c && c.value !== sort) { this.friendSort = c.value; if (this.panelIs('party')) this.rebuildPanel(); }
+        } },
+        { label: 'View All Friends', icon: 'user', run: () => this.allFriends() },
+        { label: 'Refresh', icon: 'refresh', run: () => loadFriends({ refresh: true }) },
+        { label: 'Open Steam Friends', icon: 'steam', run: () => openFriend('friends') },
+      ],
+    });
+  }
+
   /** What to do with a friend: all of it happens in the Steam client. */
   async friendMenu(f, anchor) {
-    const items = [{ id: 'message', label: 'Send Message', icon: 'chat' }];
+    // In the PS5's order: the profile first, then a message, then joining their game.
+    const items = [{ id: 'profile', label: 'View Profile', icon: 'user' }, { id: 'message', label: 'Send Message', icon: 'chat' }];
     if (f.game && f.lobby) items.push({ id: 'join', label: t('Join {game}', { game: f.game }), icon: 'gamepad' });
-    items.push({ id: 'profile', label: 'View Profile', icon: 'user' });
     const choice = await optionsMenu({ title: f.name, anchor, items });
     if (!choice) return;
     this.close();
@@ -2316,6 +2347,7 @@ export class QuickMenu {
     }
     if (action === 'options') {
       if (this.panel && this.panel.player && this.zone === 'panel') this.openMusicOptions();
+      else if (this.baseTab('friends')) this.friendsOptions();
       else this.enterCustomize();
       return true;
     }
