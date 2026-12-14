@@ -2959,6 +2959,7 @@ body.pf-back #views {
 .pf-sub em { font-style: italic; }
 .pf-sep { width: 0.15rem; height: 2.4rem; background: #fffb; }
 .pf-sub svg { width: 1.5rem; height: 2.2rem; }
+.pf-sub .pf-console { width: 2.6rem; height: 2.6rem; object-fit: contain; opacity: 0.6; filter: grayscale(1); }
 .pf-lang { position: absolute; right: 17.3rem; top: 22.9rem; display: flex; align-items: center; gap: 0.8rem; font-size: 2rem; color: #fffd; }
 .pf-lang svg { width: 1.8rem; height: 1.8rem; }
 

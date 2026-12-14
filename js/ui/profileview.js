@@ -43,7 +43,7 @@ const byPlaytime = () => games().filter((g) => playtimeOf(g) > 0).sort((a, b) =>
 // Small icons drawn the PS5's way (thin, white).
 const SVG = {
   lock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
-  console: '<svg viewBox="0 0 14 20" fill="currentColor"><path d="M4 1.5h3.6c.5 0 .9.3 1 .8L11 17.4c.1.6-.4 1.1-1 1.1H4c-.6 0-1-.4-1-1V2.5c0-.6.4-1 1-1z"/></svg>',
+  console: '<img class="pf-console" src="assets/icons/console.png" alt="">',
   addFriend: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="10" cy="7.5" r="4.2"/><path d="M2.5 20.5c.4-4.4 3.6-7 7.5-7s5.4 1.3 6.4 3.1L15 20.5z"/><circle cx="19" cy="18.5" r="3.2"/></svg>',
   pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M15.5 4.5l4 4L9 19l-5 1 1-5z"/><path d="M13.5 6.5l4 4"/></svg>',
   sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 7h10M17 7h4M3 17h4M11 17h10"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>',
