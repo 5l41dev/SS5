@@ -3,6 +3,7 @@ import { state, on, emit, loadState, api, pushNotification, setSetting } from '.
 import { attachBrowserGames, browserGameConsumes } from './browser-games.js';
 import { initExtras, consumeAction } from './extras.js';
 import './extras2.js';
+import './extras3.js';
 import { setHandler, externalAction, externalStick, setGamepadPolling, setGamepadProbe, useGamepadApi } from './input.js';
 import { sfx, configureSound, setAmbient, setMusicScene, ps5BootMusic, ps5ChimeReady, fadeOutMusic, unlockAudio, resetAudio, setSoundPacks, withBuiltinPacks, setMenuSounds } from './sound.js';
 import { themeActive, setThemeConditions } from './thememusic.js';

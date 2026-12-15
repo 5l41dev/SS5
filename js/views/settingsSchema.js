@@ -1,6 +1,7 @@
 // Declarative settings tree: categories → sections → items.
 
 import { toggleShortcuts } from '../extras2.js';
+import { openTools, photoMode, fireworks } from '../extras3.js';
 import { api, state, refreshInfo, pushNotification, setSetting, isInstalled } from '../state.js';
 import { fmtBytes, escapeHtml } from '../util.js';
 import { confirmDialog, optionsMenu, infoDialog, textDialog } from '../ui/dialogs.js';
@@ -54,6 +55,8 @@ import { steam, loadFriends, setFriendsKey, forgetFriendsKey } from '../steamfri
 import { t } from '../i18n.js';
 
 const onOff = (key, label, desc) => ({ type: 'toggle', key, label, desc });
+// A switch that is on until it is turned off (Extras).
+const onByDefault = (key, label, desc) => ({ type: 'toggle', key, label, desc, get: () => state.settings[key] !== false, set: (v) => setSetting(key, v) });
 
 
 let gpuMenuBusy = false;
@@ -912,6 +915,56 @@ export function buildSchema(router) {
             { type: 'action', icon: 'refresh', label: 'Refresh Library', desc: 'Reads your games from Steam again: new purchases, installs and removals.', run: () => api.scan() },
             { type: 'action', icon: 'edit', label: 'Steam Web API Key', desc: 'Optional. With your own key, SS5 also lists games you have never opened on this PC. The key stays on this PC.', run: steamKeyAction },
             { type: 'action', icon: 'external', label: 'Get a Key', run: () => window.open('https://steamcommunity.com/dev/apikey') },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'extras',
+      label: 'Extras',
+      icon: 'sparkle',
+      desc: 'Tools, reminders and little surprises',
+      sections: [
+        {
+          label: 'Tools',
+          items: () => [
+            { type: 'action', icon: 'grid', label: 'Open Tools', desc: 'Clocks, timers, your year in review, a game roulette and small games. Press T anywhere.', run: () => openTools() },
+            { type: 'action', icon: 'camera', label: 'Photo Mode', desc: 'Hides everything but the background art. Press H anywhere.', run: () => photoMode() },
+            onByDefault('hotkeys', 'Tool Shortcut Keys', 'T Tools, C big clock, H photo mode, R roulette, W year in review, M mute.'),
+          ],
+        },
+        {
+          label: 'When SS5 Starts',
+          items: () => [
+            onByDefault('greeting', 'Greeting', 'Good morning, afternoon or evening, with the day and time.'),
+            onByDefault('gameOfDay', 'Game of the Day', 'One of your installed games, a different one each day.'),
+            onOff('startupTips', 'Tips', 'A tip about SS5 each time it starts.'),
+          ],
+        },
+        {
+          label: 'Reminders',
+          items: () => [
+            { type: 'choice', key: 'waterReminder', get: () => state.settings.waterReminder ?? 0, label: 'Drink Water', options: [{ value: 0, label: 'Off' }, { value: 30, label: 'Every 30 minutes' }, { value: 60, label: 'Every hour' }, { value: 120, label: 'Every 2 hours' }] },
+            onOff('eyeRest', 'Rest Your Eyes', 'Every 20 minutes: look far away for 20 seconds.'),
+            onOff('stretchReminder', 'Stretch', 'Every hour: stand up and move.'),
+            onOff('hourlyChime', 'Hourly Chime', 'A notification on the hour.'),
+            onByDefault('milestones', 'Play Time Milestones', 'When a game reaches 10, 50, 100, 250, 500 or 1000 hours, and when a new game joins your library.'),
+          ],
+        },
+        {
+          label: 'Quiet Hours',
+          items: () => [
+            { type: 'choice', key: 'quietFrom', get: () => state.settings.quietFrom ?? -1, label: 'Quiet From', options: [{ value: -1, label: 'Off' }, ...[20, 21, 22, 23, 0].map((v) => ({ value: v, label: `${String(v).padStart(2, '0')}:00` }))], desc: 'Notifications come without a sound in these hours.' },
+            { type: 'choice', key: 'quietTo', get: () => state.settings.quietTo ?? -1, label: 'Quiet Until', options: [{ value: -1, label: 'Off' }, ...[6, 7, 8, 9, 10].map((v) => ({ value: v, label: `${String(v).padStart(2, '0')}:00` }))] },
+            onByDefault('focusQuiet', 'Quiet While Focusing', 'The Focus Timer in Tools keeps notifications silent.'),
+          ],
+        },
+        {
+          label: 'Look and Feel',
+          items: () => [
+            onByDefault('seasonalEffects', 'Seasonal Effects', 'Snow in December and fireworks at midnight on New Year.'),
+            onByDefault('hideCursor', 'Hide the Mouse Pointer', 'The pointer disappears after 3 seconds without moving.'),
+            { type: 'action', icon: 'sparkle', label: 'Fireworks', desc: 'Why wait for New Year?', run: () => fireworks() },
           ],
         },
       ],

@@ -13,6 +13,7 @@
 //   a slot that grows and shrinks, so the stack moves smoothly.
 // - Up for Settings › Notifications › Display Time (5 s by default).
 
+import { quietNow } from '../extras3.js';
 import { h, escapeHtml } from '../util.js';
 import { icon, ps5Icon } from '../icons.js';
 import { batteryIcon, powerLabel } from '../dualsense.js';
@@ -112,7 +113,7 @@ export function toast({
   // Busy is the PS5's Do Not Disturb: friends' and party pop-ups wait, the rest come silent.
   const dnd = state.settings.steamStatus === 'busy' || state.settings.steamStatus === 'away';
   if (dnd && !error && (kind === 'discord' || kind === 'party' || kind === 'trophy')) return h('div', {});
-  if (dnd) sound = false;
+  if (dnd || quietNow()) sound = false;
   if (!preview) body = '';
   art = art || gameArt(gameId);
   // Which line is the message (white) and which the grey one, and where.

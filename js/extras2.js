@@ -115,7 +115,7 @@ export function batteryText() {
 let sheet = null;
 const KEYS = [
   ['Arrows / D-pad', 'Move'], ['Enter / ✕', 'Select'], ['Esc / ○', 'Back'], ['F1 / PS', 'Control Center'],
-  ['Ctrl+Alt+Home', 'Back to SS5 from a game'], ['F2 / O / Options', 'Options'], ['Q, E / L1, R1', 'Switch tabs'], ['S or /', 'Search'], ['?', 'This list'],
+  ['Ctrl+Alt+Home', 'Back to SS5 from a game'], ['F2 / O / Options', 'Options'], ['Q, E / L1, R1', 'Switch tabs'], ['S or /', 'Search'], ['T', 'Tools'], ['C', 'Big clock'], ['H', 'Photo mode'], ['R', 'Game roulette'], ['W', 'Year in review'], ['M', 'Mute sounds'], ['?', 'This list'],
 ];
 export function toggleShortcuts() {
   if (sheet) { sheet.remove(); sheet = null; return; }
